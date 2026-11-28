@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cow Disease AI — Multi-Model Diagnostic &amp; Evaluation Suite</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🐄</div>
+        <div>
+          <div class="brand-title">Cow Disease AI</div>
+          <div class="brand-sub">4-Model Diagnostic Suite</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <div class="nav-label">Inference</div>
+        <button class="nav-item active" data-page="predict">
+          <span class="nav-dot" style="background:#10b981"></span>
+          Live Image Test
+        </button>
+        <button class="nav-item" data-page="compare">
+          <span class="nav-dot" style="background:#38bdf8"></span>
+          Model Comparison
+        </button>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-label">Model Evaluation Pages</div>
+        <div id="modelNavList"></div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>4 Classes:</div>
+        <div class="pill-row">
+          <span class="mini-pill">foot_mouth</span>
+          <span class="mini-pill">healthy</span>
+          <span class="mini-pill">lumpy_skin</span>
+          <span class="mini-pill">mastitis</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- PAGE 1: LIVE PREDICTION -->
+      <section id="page-predict" class="page active">
+        <header class="page-header">
+          <div>
+            <h1>Live Cow Disease Diagnosis</h1>
+            <p>Upload a cow image and click <strong>Test</strong> to get class probabilities from all 4 trained models.</p>
+          </div>
+        </header>
+
+        <div class="predict-grid">
+          <div class="card upload-card">
+            <h2>1. Upload Image</h2>
+            <div id="dropZone" class="drop-zone">
+              <input type="file" id="imageInput" accept="image/*" hidden />
+              <div id="uploadPlaceholder" class="upload-placeholder">
+                <div class="upload-icon">📤</div>
+                <div class="upload-text">Drag &amp; drop an image here, or <span>browse</span></div>
+                <div class="upload-hint">Supports JPG, PNG, WEBP</div>
+              </div>
+              <img id="imagePreview" class="image-preview hidden" alt="Uploaded preview" />
+            </div>
+
+            <div class="upload-actions">
+              <button id="clearBtn" class="btn btn-secondary" disabled>Clear</button>
+              <button id="testBtn" class="btn btn-primary" disabled>
+                <span id="testBtnText">Test Image</span>
+                <span id="testSpinner" class="spinner hidden"></span>
+              </button>
+            </div>
+            <div id="predictError" class="error-box hidden"></div>
+          </div>
+
+          <div class="card consensus-card">
+            <h2>2. Ensemble Consensus</h2>
+            <div id="consensusEmpty" class="empty-state">
+              Upload an image and click <strong>Test Image</strong> to run all 4 models simultaneously.
+            </div>
+            <div id="consensusBody" class="hidden">
+              <div class="consensus-hero">
+                <div>
+                  <div class="consensus-label">Predicted Condition</div>
+                  <div id="consensusClass" class="consensus-class">—</div>
+                </div>
+                <div class="consensus-stats">
+                  <div class="stat-chip">
+                    <span class="stat-label">Avg Confidence</span>
+                    <span id="consensusConf" class="stat-val">—</span>
+                  </div>
+                  <div class="stat-chip">
+                    <span class="stat-label">Model Agreement</span>
+                    <span id="consensusAgree" class="stat-val">—</span>
+                  </div>
+                </div>
+              </div>
+              <div class="prob-bars" id="ensembleBars"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultsSection" class="hidden">
+          <h2 class="section-title">3. Individual Model Probabilities (All 4 Categories)</h2>
+          <div id="modelCardsGrid" class="model-results-grid"></div>
+
+          <div class="card chart-card">
+            <div class="card-head-row">
+              <h3>Probability Comparison Across Models</h3>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="predictCompareChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Full Probability Matrix (%)</h3>
+            <div class="table-wrap">
+              <table id="probMatrixTable" class="data-table"></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 2: MODEL COMPARISON -->
+      <section id="page-compare" class="page">
+        <header class="page-header">
+          <div>
+            <h1>Model Performance Comparison</h1>
+            <p>Validation benchmark across all 4 trained architectures (850 train / 214 validation images).</p>
+          </div>
+        </header>
+
+        <div class="card">
+          <h3>Overall Validation Metrics</h3>
+          <div class="table-wrap">
+            <table id="compareTable" class="data-table"></table>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head-row">
+            <h3>Interactive Benchmark Chart</h3>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="compareAllChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: DYNAMIC MODEL EVALUATION PAGE -->
+      <section id="page-model-eval" class="page">
+        <div id="modelEvalContent"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal for Evaluation Plots -->
+  <div id="lightbox" class="lightbox hidden">
+    <button id="lightboxClose" class="lightbox-close">&times;</button>
+    <img id="lightboxImg" src="" alt="Enlarged chart" />
+    <div id="lightboxCaption" class="lightbox-caption"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
