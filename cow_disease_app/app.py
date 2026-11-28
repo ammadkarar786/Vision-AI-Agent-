@@ -11,9 +11,9 @@ import torch
 import torch.nn as nn
 from PIL import Image
 from torchvision import models, transforms
-from ultralytics import YOLO
 
 from eval_parser import parse_evaluation_report
+from llm_detector import detect_cow_with_llm
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 APP_DIR = Path(__file__).resolve().parent
@@ -120,10 +120,6 @@ def build_and_load_model(model_id: str, ckpt_path: Path, num_classes: int = 4) -
     return model, classes
 
 
-print("Loading YOLO11n cow/person detector...")
-YOLO_MODEL = YOLO(str(APP_DIR / "yolo11n.pt"))
-print("  [OK] YOLO11n loaded")
-
 print("Loading all 4 cow disease classification models...")
 LOADED_MODELS: dict[str, dict[str, Any]] = {}
 EVAL_CACHE: list[dict[str, Any]] = []
@@ -149,52 +145,36 @@ for cfg in MODEL_CONFIGS:
     print(f"  [OK] {cfg['name']} loaded ({cfg['checkpoint'].name})")
 
 
-def detect_cow_and_person(img: Image.Image) -> dict[str, Any]:
-    """Run YOLO11n detection for COCO classes 0 (person) and 19 (cow)."""
-    results = YOLO_MODEL.predict(
-        source=img,
-        classes=[0, 19],
-        conf=0.25,
-        verbose=False,
-    )
-    cow_confs: list[float] = []
-    person_confs: list[float] = []
-    for res in results:
-        for box in res.boxes:
-            cls_id = int(box.cls[0])
-            conf = round(float(box.conf[0]), 4)
-            if cls_id == 19:
-                cow_confs.append(conf)
-            elif cls_id == 0:
-                person_confs.append(conf)
+def predict_all_models(image_bytes: bytes, mime_type: str = "image/jpeg") -> tuple[int, dict[str, Any]]:
+    """Pre-filter with Vision LLM; reject if no cow/cow-part, warn if partial/person, else classify."""
+    detection = detect_cow_with_llm(image_bytes, mime_type=mime_type)
 
-    return {
-        "cow_count": len(cow_confs),
-        "person_count": len(person_confs),
-        "cow_confidences": cow_confs,
-        "person_confidences": person_confs,
-    }
-
-
-def predict_all_models(image_bytes: bytes) -> tuple[int, dict[str, Any]]:
-    """Pre-filter with YOLO11n; reject if no cow, warn if person+cow, else classify."""
-    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    detection = detect_cow_and_person(img)
-
-    if detection["cow_count"] == 0:
+    if not detection["has_cow"]:
+        reason = detection.get("reason", "").strip()
+        msg = "error: No cow detected in the image."
+        if reason:
+            msg = f"{msg} ({reason})"
         return 400, {
-            "error": "error: No cow detected in the image.",
+            "error": msg,
             "detection": detection,
         }
 
-    warning = None
-    if detection["person_count"] > 0:
-        warning = (
-            f"Warning: {detection['person_count']} person(s) detected alongside "
-            f"{detection['cow_count']} cow(s). Human presence in the image may affect "
-            "disease classification accuracy."
+    warnings: list[str] = []
+    if detection["OnlyCowNoseDetected"]:
+        warnings.append("Partial view detected: Only cow nose/muzzle is visible.")
+    elif detection["OnlyCowFootDetected"]:
+        warnings.append("Partial view detected: Only cow foot/hoof is visible.")
+    elif detection["detected_part"]:
+        warnings.append("Partial view detected: Only a cow body part is visible (not full body).")
+
+    if detection.get("has_person"):
+        warnings.append(
+            "Warning: A person was detected alongside the cow. Human presence may affect classification accuracy."
         )
 
+    warning = " ".join(warnings) if warnings else None
+
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     tensor = TRANSFORM(img).unsqueeze(0)
 
     results = []
@@ -314,10 +294,15 @@ class AppHandler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length)
             data = json.loads(raw.decode("utf-8"))
             img_b64 = data.get("image", "")
+            mime_type = "image/jpeg"
             if "," in img_b64:
-                img_b64 = img_b64.split(",", 1)[1]
+                header, img_b64 = img_b64.split(",", 1)
+                if "image/png" in header:
+                    mime_type = "image/png"
+                elif "image/webp" in header:
+                    mime_type = "image/webp"
             image_bytes = base64.b64decode(img_b64)
-            status_code, payload = predict_all_models(image_bytes)
+            status_code, payload = predict_all_models(image_bytes, mime_type=mime_type)
             self._send_json(status_code, payload)
         except Exception as exc:
             self._send_json(400, {"error": str(exc)})

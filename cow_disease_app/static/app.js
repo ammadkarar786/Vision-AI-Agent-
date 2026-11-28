@@ -147,8 +147,12 @@ testBtn.addEventListener("click", async () => {
       throw new Error(data.error || "Prediction failed");
     }
     if (data.detection) {
-      const { cow_count, person_count } = data.detection;
-      detectionBadge.textContent = `Detected: ${cow_count} cow(s)` + (person_count > 0 ? `, ${person_count} person(s)` : "");
+      const d = data.detection;
+      let partLabel = "Full Cow";
+      if (d.OnlyCowNoseDetected) partLabel = "Cow Nose / Muzzle";
+      else if (d.OnlyCowFootDetected) partLabel = "Cow Foot / Hoof";
+      else if (d.detected_part) partLabel = "Partial Cow Body Part";
+      detectionBadge.textContent = `LLM Check: Cow Detected (${partLabel})` + (d.reason ? ` — ${d.reason}` : "");
       detectionBadge.classList.remove("hidden");
     }
     if (data.warning) {
