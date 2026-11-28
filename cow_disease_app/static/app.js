@@ -289,6 +289,7 @@ function renderPredictionResults(data) {
 // --- Compare Page ---
 function renderComparePage() {
   const metricKeys = [
+    "Top-1 Accuracy",
     "Accuracy",
     "Balanced Accuracy",
     "Macro ROC-AUC (OvR)",
@@ -327,7 +328,7 @@ function renderComparePage() {
     </tbody>
   `;
 
-  const chartMetrics = ["Accuracy", "Balanced Accuracy", "Macro ROC-AUC (OvR)", "Matthews Corr Coef (MCC)", "Cohen's Kappa"];
+  const chartMetrics = ["Top-1 Accuracy", "Balanced Accuracy", "Macro ROC-AUC (OvR)", "Matthews Corr Coef (MCC)", "Cohen's Kappa"];
   const ctx = document.getElementById("compareAllChart").getContext("2d");
   if (compareChartInstance) compareChartInstance.destroy();
   compareChartInstance = new Chart(ctx, {
@@ -379,7 +380,7 @@ function renderModelEvalPage(modelId) {
 
     <div class="kpi-grid">
       ${[
-        ["Accuracy", om["Accuracy"]],
+        ["Top-1 Accuracy", om["Top-1 Accuracy"]],
         ["Balanced Acc", om["Balanced Accuracy"]],
         ["Macro ROC-AUC", om["Macro ROC-AUC (OvR)"]],
         ["MCC", om["Matthews Corr Coef (MCC)"]],

@@ -62,6 +62,8 @@ def parse_evaluation_report(md_path: Path, assets_dir: Path, image_files: dict[s
             overall_metrics[metric_name] = float(val_str)
         except ValueError:
             pass
+    if "Accuracy" in overall_metrics and "Top-1 Accuracy" not in overall_metrics:
+        overall_metrics["Top-1 Accuracy"] = overall_metrics["Accuracy"]
 
     # Per-class metrics
     per_class_rows = _extract_section_tables(raw_md, "## 2.")
