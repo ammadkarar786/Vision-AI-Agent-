@@ -242,6 +242,26 @@ body {
   font-size: 13px;
 }
 
+.warning-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  font-size: 13px;
+}
+
+.detection-badge {
+  margin-top: 10px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  font-size: 12.5px;
+}
+
 .empty-state {
   color: var(--muted);
   font-size: 14px;

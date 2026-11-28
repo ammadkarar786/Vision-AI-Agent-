@@ -75,6 +75,8 @@ const uploadPlaceholder = document.getElementById("uploadPlaceholder");
 const testBtn = document.getElementById("testBtn");
 const clearBtn = document.getElementById("clearBtn");
 const predictError = document.getElementById("predictError");
+const predictWarning = document.getElementById("predictWarning");
+const detectionBadge = document.getElementById("detectionBadge");
 
 function handleFile(file) {
   if (!file || !file.type.startsWith("image/")) return;
@@ -87,6 +89,8 @@ function handleFile(file) {
     testBtn.disabled = false;
     clearBtn.disabled = false;
     predictError.classList.add("hidden");
+    predictWarning.classList.add("hidden");
+    detectionBadge.classList.add("hidden");
   };
   reader.readAsDataURL(file);
 }
@@ -116,6 +120,8 @@ clearBtn.addEventListener("click", () => {
   document.getElementById("consensusBody").classList.add("hidden");
   document.getElementById("resultsSection").classList.add("hidden");
   predictError.classList.add("hidden");
+  predictWarning.classList.add("hidden");
+  detectionBadge.classList.add("hidden");
 });
 
 testBtn.addEventListener("click", async () => {
@@ -124,6 +130,8 @@ testBtn.addEventListener("click", async () => {
   document.getElementById("testBtnText").textContent = "Testing...";
   document.getElementById("testSpinner").classList.remove("hidden");
   predictError.classList.add("hidden");
+  predictWarning.classList.add("hidden");
+  detectionBadge.classList.add("hidden");
 
   try {
     const res = await fetch("/api/predict", {
@@ -132,7 +140,21 @@ testBtn.addEventListener("click", async () => {
       body: JSON.stringify({ image: selectedImageDataUrl }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Prediction failed");
+    if (!res.ok) {
+      document.getElementById("consensusEmpty").classList.remove("hidden");
+      document.getElementById("consensusBody").classList.add("hidden");
+      document.getElementById("resultsSection").classList.add("hidden");
+      throw new Error(data.error || "Prediction failed");
+    }
+    if (data.detection) {
+      const { cow_count, person_count } = data.detection;
+      detectionBadge.textContent = `Detected: ${cow_count} cow(s)` + (person_count > 0 ? `, ${person_count} person(s)` : "");
+      detectionBadge.classList.remove("hidden");
+    }
+    if (data.warning) {
+      predictWarning.textContent = data.warning;
+      predictWarning.classList.remove("hidden");
+    }
     renderPredictionResults(data);
   } catch (err) {
     predictError.textContent = err.message;

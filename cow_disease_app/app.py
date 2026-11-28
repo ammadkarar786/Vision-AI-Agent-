@@ -11,6 +11,7 @@ import torch
 import torch.nn as nn
 from PIL import Image
 from torchvision import models, transforms
+from ultralytics import YOLO
 
 from eval_parser import parse_evaluation_report
 
@@ -119,6 +120,10 @@ def build_and_load_model(model_id: str, ckpt_path: Path, num_classes: int = 4) -
     return model, classes
 
 
+print("Loading YOLO11n cow/person detector...")
+YOLO_MODEL = YOLO(str(APP_DIR / "yolo11n.pt"))
+print("  [OK] YOLO11n loaded")
+
 print("Loading all 4 cow disease classification models...")
 LOADED_MODELS: dict[str, dict[str, Any]] = {}
 EVAL_CACHE: list[dict[str, Any]] = []
@@ -144,9 +149,52 @@ for cfg in MODEL_CONFIGS:
     print(f"  [OK] {cfg['name']} loaded ({cfg['checkpoint'].name})")
 
 
-def predict_all_models(image_bytes: bytes) -> dict[str, Any]:
-    """Run inference across all 4 models and return per-model + ensemble probabilities."""
+def detect_cow_and_person(img: Image.Image) -> dict[str, Any]:
+    """Run YOLO11n detection for COCO classes 0 (person) and 19 (cow)."""
+    results = YOLO_MODEL.predict(
+        source=img,
+        classes=[0, 19],
+        conf=0.25,
+        verbose=False,
+    )
+    cow_confs: list[float] = []
+    person_confs: list[float] = []
+    for res in results:
+        for box in res.boxes:
+            cls_id = int(box.cls[0])
+            conf = round(float(box.conf[0]), 4)
+            if cls_id == 19:
+                cow_confs.append(conf)
+            elif cls_id == 0:
+                person_confs.append(conf)
+
+    return {
+        "cow_count": len(cow_confs),
+        "person_count": len(person_confs),
+        "cow_confidences": cow_confs,
+        "person_confidences": person_confs,
+    }
+
+
+def predict_all_models(image_bytes: bytes) -> tuple[int, dict[str, Any]]:
+    """Pre-filter with YOLO11n; reject if no cow, warn if person+cow, else classify."""
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    detection = detect_cow_and_person(img)
+
+    if detection["cow_count"] == 0:
+        return 400, {
+            "error": "error: No cow detected in the image.",
+            "detection": detection,
+        }
+
+    warning = None
+    if detection["person_count"] > 0:
+        warning = (
+            f"Warning: {detection['person_count']} person(s) detected alongside "
+            f"{detection['cow_count']} cow(s). Human presence in the image may affect "
+            "disease classification accuracy."
+        )
+
     tensor = TRANSFORM(img).unsqueeze(0)
 
     results = []
@@ -184,8 +232,10 @@ def predict_all_models(image_bytes: bytes) -> dict[str, Any]:
     ens_top = max(ensemble_avg.items(), key=lambda kv: kv[1])
     agreement = sum(1 for r in results if r["predicted_class"] == ens_top[0])
 
-    return {
+    return 200, {
         "classes": CLASSES,
+        "detection": detection,
+        "warning": warning,
         "models": results,
         "ensemble": {
             "predicted_class": ens_top[0],
@@ -267,14 +317,15 @@ class AppHandler(BaseHTTPRequestHandler):
             if "," in img_b64:
                 img_b64 = img_b64.split(",", 1)[1]
             image_bytes = base64.b64decode(img_b64)
-            prediction = predict_all_models(image_bytes)
-            self._send_json(200, prediction)
+            status_code, payload = predict_all_models(image_bytes)
+            self._send_json(status_code, payload)
         except Exception as exc:
             self._send_json(400, {"error": str(exc)})
 
 
 def main() -> None:
     port = 8501
+    ThreadingHTTPServer.allow_reuse_address = False
     server = ThreadingHTTPServer(("127.0.0.1", port), AppHandler)
     print(f"Cow Disease AI App running at http://127.0.0.1:{port}")
     server.serve_forever()
