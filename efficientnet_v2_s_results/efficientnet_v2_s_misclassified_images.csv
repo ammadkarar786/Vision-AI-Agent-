@@ -1,0 +1,22 @@
+Rank,True,Pred,Confidence (%),Image Path
+1,healthy,lumpy_skin,99.84,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/healthy/Normal_Skin_475.png
+2,foot_mouth,mastitis,99.66,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/foot_mouth/1-day-vesicle-cow-teat_jpg.rf.802157c0b510d8df573c435b035817ee.jpg
+3,healthy,lumpy_skin,99.33,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/healthy/Normal_Skin_524.png
+4,foot_mouth,mastitis,98.79,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/foot_mouth/Diseased-udder-8_jpg.rf.c18fb6ab3657a2967d6ef0bfc6806008.jpg
+5,lumpy_skin,healthy,98.59,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/lumpy_skin/Lumpy_Skin_306.png
+6,foot_mouth,healthy,98.19,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/foot_mouth/images (8).jpg
+7,lumpy_skin,healthy,97.75,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/lumpy_skin/Lumpy_Skin_229.png
+8,foot_mouth,mastitis,97.68,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/foot_mouth/Diseased-udder-15_jpg.rf.e912e3fe87bfa1bd8507bbbe7c811323.jpg
+9,foot_mouth,healthy,97.55,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/foot_mouth/Diseased-udder-14_jpg.rf.116bd36af548ead111ea19197ccf76a4.jpg
+10,foot_mouth,lumpy_skin,97.31,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/foot_mouth/images (19).jpg
+11,lumpy_skin,healthy,97.19,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/lumpy_skin/Lumpy_Skin_239.png
+12,lumpy_skin,healthy,95.97,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/lumpy_skin/Lumpy_Skin_255.png
+13,lumpy_skin,healthy,95.5,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/lumpy_skin/Lumpy_Skin_251.png
+14,healthy,lumpy_skin,94.38,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/healthy/Normal_Skin_582.png
+15,mastitis,healthy,85.63,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/mastitis/Screenshot-2024-09-14-170422_png.rf.4c698bae1ffdbc478760b60d39886294.jpg
+16,lumpy_skin,healthy,73.41,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/lumpy_skin/Lumpy_Skin_4.png
+17,foot_mouth,mastitis,70.17,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/foot_mouth/Diseased-udder-7_jpg.rf.88af43655adcb02ecdfcb22334d0049c.jpg
+18,healthy,lumpy_skin,66.19,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/healthy/Normal_Skin_514.png
+19,lumpy_skin,healthy,60.11,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/lumpy_skin/Lumpy_Skin_241.png
+20,mastitis,healthy,56.66,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/mastitis/Screenshot-2024-09-14-174308_png.rf.979ff639917e50ccdb89e60f2c20467b.jpg
+21,healthy,lumpy_skin,52.67,/kaggle/input/datasets/ammad786/cow-disease-dataset/dataset/val/healthy/Normal_Skin_480.png
