@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-04T19:52:47.163770+00:00",
+  "generated_at_utc": "2026-12-04T22:14:34.591744+00:00",
   "pub_key_fingerprint": "1a5005718e8ec911",
   "boot_all_trusted": true,
   "models": [
@@ -8,9 +8,13 @@
       "name": "EfficientNetV2-S",
       "subtitle": "Compound-Scaled CNN (Best Overall Accuracy)",
       "dataset": {
-        "name": "ammad786/cow-disease-dataset",
+        "version": "v1",
+        "name": "Image-based-cow-disease-detection",
+        "source_url": "https://github.com/SahilSinha007/Image-based-cow-disease-detection",
+        "kaggle_mirror": "ammad786/cow-disease-dataset",
         "train_samples": 850,
         "val_samples": 214,
+        "total_samples": 1064,
         "classes": [
           "foot_mouth",
           "healthy",
@@ -68,9 +72,13 @@
       "name": "ConvNeXt-Tiny",
       "subtitle": "Modernized ConvNet (Highest ROC-AUC)",
       "dataset": {
-        "name": "ammad786/cow-disease-dataset",
+        "version": "v1",
+        "name": "Image-based-cow-disease-detection",
+        "source_url": "https://github.com/SahilSinha007/Image-based-cow-disease-detection",
+        "kaggle_mirror": "ammad786/cow-disease-dataset",
         "train_samples": 850,
         "val_samples": 214,
+        "total_samples": 1064,
         "classes": [
           "foot_mouth",
           "healthy",
@@ -128,9 +136,13 @@
       "name": "DenseNet-121",
       "subtitle": "Densely Connected Convolutional Network",
       "dataset": {
-        "name": "ammad786/cow-disease-dataset",
+        "version": "v1",
+        "name": "Image-based-cow-disease-detection",
+        "source_url": "https://github.com/SahilSinha007/Image-based-cow-disease-detection",
+        "kaggle_mirror": "ammad786/cow-disease-dataset",
         "train_samples": 850,
         "val_samples": 214,
+        "total_samples": 1064,
         "classes": [
           "foot_mouth",
           "healthy",
@@ -188,9 +200,13 @@
       "name": "ResNet-18",
       "subtitle": "Residual Network (Lightweight Baseline)",
       "dataset": {
-        "name": "ammad786/cow-disease-dataset",
+        "version": "v1",
+        "name": "Image-based-cow-disease-detection",
+        "source_url": "https://github.com/SahilSinha007/Image-based-cow-disease-detection",
+        "kaggle_mirror": "ammad786/cow-disease-dataset",
         "train_samples": 850,
         "val_samples": 214,
+        "total_samples": 1064,
         "classes": [
           "foot_mouth",
           "healthy",

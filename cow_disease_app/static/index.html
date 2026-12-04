@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cow Disease AI — Multi-Model Diagnostic &amp; Evaluation Suite</title>
+  <title>Cattle AI Diagnostics — Multi-Model Clinical Platform</title>
   <link rel="stylesheet" href="/static/styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
@@ -13,37 +13,37 @@
       <div class="brand">
         <div class="brand-icon">🐄</div>
         <div>
-          <div class="brand-title">Cow Disease AI</div>
-          <div class="brand-sub">4-Model Diagnostic Suite</div>
+          <div class="brand-title">Cattle AI Diagnostics</div>
+          <div class="brand-sub">Clinical Multi-Model Platform</div>
         </div>
       </div>
 
       <nav class="nav-group">
-        <div class="nav-label">Inference</div>
+        <div class="nav-label">Clinical Workspace</div>
         <button class="nav-item active" data-page="predict">
           <span class="nav-dot" style="background:#10b981"></span>
-          Live Image Test
+          Cow Disease Diagnosis
         </button>
         <button class="nav-item" data-page="compare">
           <span class="nav-dot" style="background:#38bdf8"></span>
-          Model Comparison
+          Model Benchmark &amp; Accuracy
         </button>
         <button class="nav-item" data-page="admin">
           <span class="nav-dot" style="background:#f59e0b"></span>
-          CAIO Admin Portal
+          Audit Logs &amp; Vet Review
         </button>
         <button class="nav-item" data-page="governance">
           <span class="nav-dot" style="background:#a855f7"></span>
-          Model Governance (M1)
+          Visual Explainability (Grad-CAM)
         </button>
         <button class="nav-item" data-page="m4">
           <span class="nav-dot" style="background:#14b8a6"></span>
-          Edge &amp; Signing (M4)
+          Edge Compression &amp; Security
         </button>
       </nav>
 
       <nav class="nav-group">
-        <div class="nav-label">Model Evaluation Pages</div>
+        <div class="nav-label">Individual Model Reports</div>
         <div id="modelNavList"></div>
       </nav>
 
@@ -52,12 +52,12 @@
           <span id="themeToggleIcon">☀️</span>
           <span id="themeToggleText">Light Mode</span>
         </button>
-        <div>4 Classes:</div>
+        <div>Diagnostic Categories:</div>
         <div class="pill-row">
-          <span class="mini-pill">foot_mouth</span>
-          <span class="mini-pill">healthy</span>
-          <span class="mini-pill">lumpy_skin</span>
-          <span class="mini-pill">mastitis</span>
+          <span class="mini-pill">Foot &amp; Mouth</span>
+          <span class="mini-pill">Healthy</span>
+          <span class="mini-pill">Lumpy Skin</span>
+          <span class="mini-pill">Mastitis</span>
         </div>
       </div>
     </aside>
@@ -65,16 +65,81 @@
     <main class="main-content">
       <!-- PAGE 1: LIVE PREDICTION -->
       <section id="page-predict" class="page active">
-        <header class="page-header">
-          <div>
-            <h1>Live Cow Disease Diagnosis</h1>
-            <p>Upload a cow image and click <strong>Test</strong> to get class probabilities from all 4 trained models.</p>
+        <div class="hero-banner-card">
+          <div class="hero-banner-title-row">
+            <svg class="hero-microscope-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 18h8"/>
+              <path d="M3 22h18"/>
+              <path d="M14 22a7 7 0 1 0 0-14h-1"/>
+              <path d="M9 14h2"/>
+              <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/>
+              <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>
+            </svg>
+            <h1>AI-Powered Cattle Disease Detection</h1>
           </div>
-        </header>
+          <p class="hero-banner-subtitle">Upload an image of cattle to detect potential diseases using advanced AI technology</p>
+          <div class="hero-trust-pills">
+            <span class="hero-trust-pill">4 Calibrated Models</span>
+            <span class="hero-trust-pill trust-ok">8/8 Ed25519 Signed ✓</span>
+            <span class="hero-trust-pill">75% Clinical Safety Gate</span>
+            <span class="hero-trust-pill">Dataset v1 (1,064 Images)</span>
+          </div>
+        </div>
+
+        <div class="card guidelines-card">
+          <div class="guidelines-frame">
+            <div class="guidelines-header">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+              <span>Image upload guidelines</span>
+            </div>
+            <div class="guidelines-grid">
+              <div class="guideline-tile">
+                <h3>Lumpy Skin Disease</h3>
+                <p>Upload a clear side or full-body image of the cow to show visible skin lumps, swellings, or lesions on the animal&#39;s body.</p>
+              </div>
+              <div class="guideline-tile">
+                <h3>Foot and Mouth Disease (FMD)</h3>
+                <p>Upload a close-up photo clearly showing the cow&#39;s mouth, hooves, and lower legs to capture any blisters, sores, or lesions.</p>
+              </div>
+              <div class="guideline-tile">
+                <h3>Mastitis</h3>
+                <p>Upload a close-up image of the cow&#39;s udder from the side or below, ensuring the teats and any signs of swelling, redness, or discharge are visible.</p>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <div class="predict-grid">
           <div class="card upload-card">
-            <h2>1. Upload Image</h2>
+            <h2>1. Image Capture &amp; Security Check</h2>
+            <div id="tamperSelectorBar" class="tamper-selector-bar">
+              <div class="tamper-selector-header">
+                <label for="tamperTargetSelect" class="tamper-selector-label">Model Integrity &amp; Tamper Simulation</label>
+                <span id="tamperModePill" class="tamper-pill trusted">Trusted Mode (8/8 Ed25519 ✓)</span>
+              </div>
+              <select id="tamperTargetSelect" class="filter-input tamper-select">
+                <option value="">Verified Production Models — All 8 Signed ✓ (Normal Analysis)</option>
+                <optgroup label="Simulate Tampered INT8 Edge Model">
+                  <option value="efficientnet_v2_s:int8">Tampered: EfficientNetV2-S (INT8 Edge)</option>
+                  <option value="convnext_tiny:int8">Tampered: ConvNeXt-Tiny (INT8 Edge)</option>
+                  <option value="densenet121:int8">Tampered: DenseNet-121 (INT8 Edge)</option>
+                  <option value="resnet18:int8">Tampered: ResNet-18 (INT8 Edge)</option>
+                </optgroup>
+                <optgroup label="Simulate Tampered FP32 Full Model">
+                  <option value="efficientnet_v2_s:fp32">Tampered: EfficientNetV2-S (FP32 Full)</option>
+                  <option value="convnext_tiny:fp32">Tampered: ConvNeXt-Tiny (FP32 Full)</option>
+                  <option value="densenet121:fp32">Tampered: DenseNet-121 (FP32 Full)</option>
+                  <option value="resnet18:fp32">Tampered: ResNet-18 (FP32 Full)</option>
+                </optgroup>
+              </select>
+              <div id="tamperModeHint" class="tamper-hint">
+                All 8 checkpoints verified via Ed25519 signatures. Pick any tampered model above to demo a live boot-security block without modifying disk weights.
+              </div>
+            </div>
+
             <div id="dropZone" class="drop-zone">
               <input type="file" id="imageInput" accept="image/*" hidden />
               <div id="uploadPlaceholder" class="upload-placeholder">
@@ -86,35 +151,33 @@
             </div>
 
             <div class="meta-inputs-row">
-              <input id="metaAnimalId" class="filter-input" type="text" placeholder="Animal ID (optional)" />
-              <input id="metaFarmId" class="filter-input" type="text" placeholder="Farm ID (optional)" />
-              <input id="metaCamera" class="filter-input" type="text" placeholder="Camera Source (optional)" />
+              <input id="metaAnimalId" class="filter-input" type="text" placeholder="Animal Tag / ID (optional)" />
+              <input id="metaFarmId" class="filter-input" type="text" placeholder="Farm / Shed ID (optional)" />
+              <input id="metaCamera" class="filter-input" type="text" placeholder="Device / Camera (optional)" />
             </div>
-
-            <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted);cursor:pointer;">
-              <input type="checkbox" id="simulateTamperToggle" />
-              Simulate Tampered Model (Test Boot Security Block)
-            </label>
 
             <div class="upload-actions">
               <button id="clearBtn" class="btn btn-secondary" disabled>Clear</button>
               <button id="testBtn" class="btn btn-primary" disabled>
-                <span id="testBtnText">Test Image</span>
+                <span id="testBtnText">Run Diagnostic Analysis</span>
                 <span id="testSpinner" class="spinner hidden"></span>
               </button>
             </div>
-            <div id="predictError" class="error-box hidden"></div>
-            <div id="predictWarning" class="warning-box hidden"></div>
-            <div id="qualityBadge" class="quality-badge hidden"></div>
-            <div id="detectionBadge" class="detection-badge hidden"></div>
-            <div id="metadataBadge" class="meta-badge hidden"></div>
-            <div id="lineageBadge" class="meta-badge hidden"></div>
+            <div class="status-messages-stack">
+              <div id="predictError" class="error-box hidden"></div>
+              <div id="predictWarning" class="warning-box hidden"></div>
+              <div id="qualityBadge" class="quality-badge hidden"></div>
+              <div id="detectionBadge" class="detection-badge hidden"></div>
+              <div id="metadataBadge" class="meta-badge hidden"></div>
+              <div id="lineageBadge" class="meta-badge hidden"></div>
+            </div>
           </div>
 
           <div class="card consensus-card">
-            <h2>2. Ensemble Consensus</h2>
+            <h2>2. Diagnostic Consensus</h2>
             <div id="consensusEmpty" class="empty-state">
-              Upload an image and click <strong>Test Image</strong> to run all 4 models simultaneously.
+              <div style="font-size:34px;margin-bottom:8px;">🩺</div>
+              <div>Upload a cow photograph and click <strong>Run Diagnostic Analysis</strong> to screen across all 4 calibrated models.</div>
             </div>
             <div id="consensusBody" class="hidden">
               <div class="consensus-hero">
@@ -124,7 +187,7 @@
                 </div>
                 <div class="consensus-stats">
                   <div class="stat-chip">
-                    <span class="stat-label">Avg Confidence</span>
+                    <span class="stat-label">Calibrated Probability</span>
                     <span id="consensusConf" class="stat-val">—</span>
                   </div>
                   <div class="stat-chip">
@@ -134,17 +197,25 @@
                 </div>
               </div>
               <div class="prob-bars" id="ensembleBars"></div>
+              <div class="consensus-actions">
+                <button id="openReportBtn" class="btn btn-primary" type="button">
+                  Open Clinical Report &amp; Triage
+                </button>
+                <button id="openPdfQuickBtn" class="btn btn-secondary" type="button">
+                  Open PDF Report
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
         <div id="resultsSection" class="hidden">
-          <h2 class="section-title">3. Individual Model Probabilities (All 4 Categories)</h2>
+          <h2 class="section-title">3. Multi-Model Diagnostic Breakdown</h2>
           <div id="modelCardsGrid" class="model-results-grid"></div>
 
           <div class="card chart-card">
             <div class="card-head-row">
-              <h3>Probability Comparison Across Models</h3>
+              <h3>Class Probability Comparison Across Models</h3>
             </div>
             <div class="chart-wrap">
               <canvas id="predictCompareChart"></canvas>
@@ -152,7 +223,7 @@
           </div>
 
           <div class="card">
-            <h3>Full Probability Matrix (%)</h3>
+            <h3>Detailed Class Probability Table (%)</h3>
             <div class="table-wrap">
               <table id="probMatrixTable" class="data-table"></table>
             </div>
@@ -160,8 +231,8 @@
 
           <div id="liveEdgeCard" class="card hidden">
             <div class="card-head-row">
-              <h3>3b. Live FP32 vs. Signed INT8 Edge Comparison</h3>
-              <span id="liveSignedBadge" class="status-pill pass">Signed Weights Verified (Ed25519 ✓)</span>
+              <h3>4. Cloud (Full Precision) vs. Edge Device (INT8) Verification</h3>
+              <span id="liveSignedBadge" class="status-pill pass">Cryptographic Signatures Verified (8/8 ✓)</span>
             </div>
             <div class="table-wrap">
               <table id="liveEdgeCompareTable" class="data-table"></table>
@@ -170,8 +241,8 @@
 
           <div id="liveM1Card" class="card hidden">
             <div class="card-head-row">
-              <h3>4. M1 Explainability &amp; Shortcut Audit (Auto-Run · EfficientNetV2-S)</h3>
-              <button class="btn btn-secondary" onclick="switchPage('governance')">Open Model Governance (M1) →</button>
+              <h3>5. Lesion Attention &amp; Background Verification (Grad-CAM)</h3>
+              <button class="btn btn-secondary" onclick="switchPage('governance')">Open Visual Explainability →</button>
             </div>
             <div id="liveM1Banner" class="detection-badge"></div>
             <div id="liveM1Grid" class="m1-quad-grid"></div>
@@ -183,7 +254,7 @@
       <section id="page-compare" class="page">
         <header class="page-header">
           <div>
-            <h1>Model Performance Comparison</h1>
+            <h1>Model Benchmark &amp; Accuracy Comparison</h1>
             <p>Validation benchmark across all 4 trained architectures (850 train / 214 validation images).</p>
           </div>
         </header>
@@ -248,6 +319,39 @@
     <button id="lightboxClose" class="lightbox-close">&times;</button>
     <img id="lightboxImg" src="" alt="Enlarged chart" />
     <div id="lightboxCaption" class="lightbox-caption"></div>
+  </div>
+
+  <!-- Diagnostic & Clinical Treatment Report Dialog Box -->
+  <div id="diagnosticReportModal" class="report-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="report-modal">
+      <div class="report-modal-header">
+        <div>
+          <h2 id="reportModalTitle" style="margin:0;">Veterinary AI Clinical Diagnostic Report</h2>
+          <div id="reportModalSubtitle" class="report-modal-subtitle"></div>
+        </div>
+        <div class="report-modal-actions">
+          <button id="printReportBtn" class="btn btn-primary" type="button">Open / Save PDF Report</button>
+          <button id="closeReportModalBtn" class="btn btn-secondary" type="button" aria-label="Close">&times; Close</button>
+        </div>
+      </div>
+      <div id="diagnosticReportBody" class="report-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Detail Inspector Modal (Registry, Lineage, HITL & Audit Logs) -->
+  <div id="detailInspectorModal" class="report-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="report-modal detail-modal">
+      <div class="report-modal-header">
+        <div>
+          <h2 id="detailModalTitle" style="margin:0;">Details</h2>
+          <div id="detailModalSubtitle" class="report-modal-subtitle"></div>
+        </div>
+        <div class="report-modal-actions">
+          <button id="closeDetailModalBtn" class="btn btn-secondary" type="button">&times; Close</button>
+        </div>
+      </div>
+      <div id="detailModalBody" class="report-modal-body"></div>
+    </div>
   </div>
 
   <script src="/static/app.js"></script>

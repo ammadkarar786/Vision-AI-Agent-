@@ -47,14 +47,19 @@ def build_model_lineage(
         om = ev.get("overall_metrics", {})
         fp32_sha = fp32_sig.get("sha256") or ""
 
+        ds_cfg = cfg.get("dataset", {})
         models_lineage.append({
             "model_id": mid,
             "name": cfg["name"],
             "subtitle": cfg.get("subtitle", ""),
             "dataset": {
-                "name": "ammad786/cow-disease-dataset",
-                "train_samples": 850,
-                "val_samples": 214,
+                "version": ds_cfg.get("version", "v1"),
+                "name": ds_cfg.get("name", "Image-based-cow-disease-detection"),
+                "source_url": ds_cfg.get("source_url", "https://github.com/SahilSinha007/Image-based-cow-disease-detection"),
+                "kaggle_mirror": ds_cfg.get("kaggle_mirror", "ammad786/cow-disease-dataset"),
+                "train_samples": ds_cfg.get("train_samples", 850),
+                "val_samples": ds_cfg.get("val_samples", 214),
+                "total_samples": ds_cfg.get("total_samples", 1064),
                 "classes": ev.get("classes", ["foot_mouth", "healthy", "lumpy_skin", "mastitis"]),
                 "local_val_dir": r"D:\Professor\Thesis\Model(Done Intially)\dataset\val",
             },
@@ -124,6 +129,8 @@ def build_inference_lineage_stamp(
         "models": [
             {
                 "id": m["model_id"],
+                "dataset_version": m["dataset"].get("version", "v1"),
+                "dataset_url": m["dataset"].get("source_url", ""),
                 "fp32_sha256": (m["fp32_artifact"].get("sha256") or "")[:16],
                 "int8_sha256": (m["int8_edge_artifact"].get("sha256") or "")[:16],
                 "dvc_md5": (m["fp32_artifact"].get("dvc_md5") or "")[:16],

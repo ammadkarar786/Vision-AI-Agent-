@@ -1,0 +1,51 @@
+\documentclass[12pt,a4paper]{article}
+
+% Times New Roman 12 pt font and standard academic page geometry
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\onehalfspacing
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+
+    {\LARGE \textbf{Thesis 1 Final Report} \par}
+    \vspace{0.8cm}
+    {\Large \textbf{Trustworthy Multi-Model Visual Screening and Clinical Triage for Cattle Diseases} \par}
+    \vspace{1.5cm}
+
+    {\large
+    % Replace the comments below with your personal submission details if needed
+    \textbf{Degree Program:} Master / Bachelor Thesis (Thesis 1) \par
+    \vspace{0.4cm}
+    \textbf{Student Name:} Ammad Sohail Karar \par
+    \vspace{0.4cm}
+    \textbf{Document Focus:} Empirical Cattle Disease Classification, Explainability, Edge Security, and Clinical Decision Support \par
+    }
+
+    \vfill
+    {\large \today \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_importance_and_motivation}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

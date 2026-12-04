@@ -31,6 +31,7 @@ from eval_parser import parse_evaluation_report
 from explainability import read_m1_audit_records, run_m1_audit, save_m1_audit_record
 from lineage import build_inference_lineage_stamp, build_model_lineage
 from llm_detector import detect_cow_with_llm
+from pdf_report import REPORTS_DIR, generate_diagnostic_pdf
 from metadata_logger import (
     UPLOADS_DIR,
     extract_image_metadata,
@@ -40,6 +41,11 @@ from metadata_logger import (
     save_hitl_decision,
 )
 from quality_check import check_image_quality
+from triage_engine import (
+    evaluate_clinical_triage,
+    generate_operation_identity,
+    log_triage_event,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 APP_DIR = Path(__file__).resolve().parent
@@ -47,11 +53,22 @@ STATIC_DIR = APP_DIR / "static"
 
 CLASSES = ["foot_mouth", "healthy", "lumpy_skin", "mastitis"]
 
+DATASET_V1: dict[str, Any] = {
+    "version": "v1",
+    "name": "Image-based-cow-disease-detection",
+    "source_url": "https://github.com/SahilSinha007/Image-based-cow-disease-detection",
+    "kaggle_mirror": "ammad786/cow-disease-dataset",
+    "train_samples": 850,
+    "val_samples": 214,
+    "total_samples": 1064,
+}
+
 MODEL_CONFIGS: list[dict[str, Any]] = [
     {
         "id": "efficientnet_v2_s",
         "name": "EfficientNetV2-S",
         "subtitle": "Compound-Scaled CNN (Best Overall Accuracy)",
+        "dataset": DATASET_V1,
         "checkpoint": ROOT_DIR / "efficientnet_v2_s_results" / "efficientnet_v2_s_cow_disease_model.pth",
         "report": ROOT_DIR / "efficientnet_v2_s_results" / "efficientnet_v2_s_evaluation_report.md",
         "assets_dir": ROOT_DIR / "efficientnet_v2_s_results",
@@ -68,6 +85,7 @@ MODEL_CONFIGS: list[dict[str, Any]] = [
         "id": "convnext_tiny",
         "name": "ConvNeXt-Tiny",
         "subtitle": "Modernized ConvNet (Highest ROC-AUC)",
+        "dataset": DATASET_V1,
         "checkpoint": ROOT_DIR / "convnext_tiny_results" / "convnext_tiny_cow_disease_model.pth",
         "report": ROOT_DIR / "convnext_tiny_results" / "convnext_tiny_evaluation_report.md",
         "assets_dir": ROOT_DIR / "convnext_tiny_results",
@@ -84,6 +102,7 @@ MODEL_CONFIGS: list[dict[str, Any]] = [
         "id": "densenet121",
         "name": "DenseNet-121",
         "subtitle": "Densely Connected Convolutional Network",
+        "dataset": DATASET_V1,
         "checkpoint": ROOT_DIR / "DenseNet121" / "DenseNet121" / "densenet121_cow_disease_model.pth",
         "report": ROOT_DIR / "DenseNet121" / "DenseNet121" / "densenet121_evaluation_report.md",
         "assets_dir": ROOT_DIR / "DenseNet121" / "DenseNet121",
@@ -100,6 +119,7 @@ MODEL_CONFIGS: list[dict[str, Any]] = [
         "id": "resnet18",
         "name": "ResNet-18",
         "subtitle": "Residual Network (Lightweight Baseline)",
+        "dataset": DATASET_V1,
         "checkpoint": ROOT_DIR / "Resnet-18" / "v1" / "cow_disease_model(Resnet-18).pth",
         "report": ROOT_DIR / "Resnet-18" / "v1" / "evaluation_reportResnet(18).md",
         "assets_dir": ROOT_DIR / "Resnet-18" / "v1",
@@ -170,6 +190,7 @@ for cfg in MODEL_CONFIGS:
         "subtitle": cfg["subtitle"],
         "color": cfg["color"],
         "classes": classes,
+        "dataset": cfg["dataset"],
         **eval_data,
     })
     print(f"  [OK] {cfg['name']} loaded ({cfg['checkpoint'].name})")
@@ -262,6 +283,8 @@ def predict_all_models(
     mime_type: str = "image/jpeg",
     user_meta: dict[str, Any] | None = None,
     simulate_tamper: bool = False,
+    tamper_model_id: str = "resnet18",
+    tamper_precision: str = "int8",
 ) -> tuple[int, dict[str, Any]]:
     """Stage 0: Boot/Tamper Guard -> Stage 1: D1 quality -> Stage 2: LLM -> Stage 3: FP32 + INT8."""
     t_start = time.perf_counter()
@@ -269,7 +292,9 @@ def predict_all_models(
     lineage_stamp = build_inference_lineage_stamp(MODEL_LINEAGE, CALIBRATION_TEMPS)
 
     if simulate_tamper:
-        tamper_info = simulate_tamper_demo("resnet18", "int8")
+        safe_mid = tamper_model_id if tamper_model_id in LOADED_MODELS else "resnet18"
+        safe_prec = tamper_precision if tamper_precision in ("int8", "fp32") else "int8"
+        tamper_info = simulate_tamper_demo(safe_mid, safe_prec)
         total_ms = round((time.perf_counter() - t_start) * 1000, 1)
         log_inference_event({
             "request_id": metadata["request_id"],
@@ -284,7 +309,10 @@ def predict_all_models(
             "total_latency_ms": total_ms,
         })
         return 403, {
-            "error": "SECURITY BLOCK: Tampered model weights detected — SHA-256 or byte-size mismatch (weights modified). Inference aborted.",
+            "error": (
+                f"SECURITY BLOCK: Tampered weights detected in {tamper_info.get('filename', safe_mid)} "
+                f"({safe_prec.upper()}) — SHA-256 or byte-size mismatch (weights modified). Inference aborted."
+            ),
             "security_block": True,
             "tamper_demo": tamper_info,
             "metadata": metadata,
@@ -457,6 +485,15 @@ def predict_all_models(
         hitl_reasons.append("m1_background_shortcut")
     hitl_required = len(hitl_reasons) > 0
 
+    operation_identity = generate_operation_identity(
+        request_id=metadata["request_id"],
+        timestamp_utc=metadata["timestamp_utc"],
+        image_sha256=metadata["image_sha256"],
+        predicted_class=ens_top[0],
+        confidence=ens_top[1],
+    )
+    triage_initial = evaluate_clinical_triage(ens_top[0], ens_top[1], answers=None)
+
     m1_summary = {
         "model_id": lead_id,
         "model_name": lead_entry["name"],
@@ -481,6 +518,8 @@ def predict_all_models(
         "request_id": metadata["request_id"],
         "timestamp_utc": metadata["timestamp_utc"],
         "status": "PASSED",
+        "operation_identity": operation_identity,
+        "triage": triage_initial,
         "metadata": metadata,
         "model_lineage": lineage_stamp,
         "boot_trusted": True,
@@ -503,6 +542,8 @@ def predict_all_models(
 
     return 200, {
         "classes": CLASSES,
+        "operation_identity": operation_identity,
+        "triage": triage_initial,
         "metadata": metadata,
         "model_lineage": lineage_stamp,
         "boot_trusted": True,
@@ -640,6 +681,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     "id": mid,
                     "name": ev["name"],
                     "color": ev["color"],
+                    "dataset": ev.get("dataset"),
                     "top1_accuracy": ev["overall_metrics"].get("Top-1 Accuracy"),
                     "log_loss": ev["overall_metrics"].get("Log Loss"),
                     "macro_roc_auc": ev["overall_metrics"].get("Macro ROC-AUC (OvR)"),
@@ -686,6 +728,24 @@ class AppHandler(BaseHTTPRequestHandler):
                 except Exception:
                     m4_report = None
             self._send_json(200, {"boot_verification": BOOT_SIGNATURE_STATUS, "report": m4_report})
+        elif path.startswith("/api/report/"):
+            fname = path[len("/api/report/"):]
+            reports_root = REPORTS_DIR.resolve()
+            target = (reports_root / fname).resolve()
+            if reports_root not in target.parents:
+                self.send_error(403)
+                return
+            if not target.is_file():
+                self.send_error(404)
+                return
+            raw_pdf = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Disposition", f'inline; filename="{target.name}"')
+            self.send_header("Content-Length", str(len(raw_pdf)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_pdf)
         elif path.startswith("/logs/uploads/"):
             fname = path[len("/logs/uploads/"):]
             uploads_root = UPLOADS_DIR.resolve()
@@ -816,6 +876,47 @@ class AppHandler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
             return
+        if path == "/api/report/pdf":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                data = json.loads(raw.decode("utf-8"))
+                pdf_path = generate_diagnostic_pdf(data)
+                self._send_json(200, {
+                    "status": "ok",
+                    "filename": pdf_path.name,
+                    "pdf_url": f"/api/report/{pdf_path.name}",
+                })
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
+        if path == "/api/triage":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                data = json.loads(raw.decode("utf-8"))
+                predicted_class = str(data.get("predicted_class", "")).strip()
+                confidence = float(data.get("confidence", 0.0))
+                if predicted_class not in CLASSES:
+                    self._send_json(400, {"error": f"Invalid predicted_class: {predicted_class}"})
+                    return
+                answers = data.get("answers") if isinstance(data.get("answers"), dict) else {}
+                triage_result = evaluate_clinical_triage(predicted_class, confidence, answers=answers)
+                log_triage_event({
+                    "request_id": str(data.get("request_id", "")),
+                    "operation_secret_key": str(data.get("operation_secret_key", "")),
+                    "animal_id": str(data.get("animal_id", "")),
+                    "farm_id": str(data.get("farm_id", "")),
+                    "predicted_class": predicted_class,
+                    "confidence": confidence,
+                    "answers": answers,
+                    "triage_urgency": triage_result.get("triage_urgency"),
+                    "confidence_gate_passed": triage_result.get("confidence_gate_passed"),
+                })
+                self._send_json(200, {"status": "ok", "triage": triage_result})
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
         if path != "/api/predict":
             self.send_error(404)
             return
@@ -834,11 +935,15 @@ class AppHandler(BaseHTTPRequestHandler):
             image_bytes = base64.b64decode(img_b64)
             user_meta = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
             simulate_tamper = bool(data.get("simulate_tamper", False))
+            tamper_model_id = str(data.get("tamper_model_id", "resnet18"))
+            tamper_precision = str(data.get("tamper_precision", "int8"))
             status_code, payload = predict_all_models(
                 image_bytes,
                 mime_type=mime_type,
                 user_meta=user_meta,
                 simulate_tamper=simulate_tamper,
+                tamper_model_id=tamper_model_id,
+                tamper_precision=tamper_precision,
             )
             self._send_json(status_code, payload)
         except Exception as exc:

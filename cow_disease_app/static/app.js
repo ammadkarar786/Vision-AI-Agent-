@@ -21,6 +21,69 @@ let compareCalChartInstance = null;
 let m4SizeChartInstance = null;
 let evalChartInstance = null;
 let lastPredictionData = null;
+let lastTriageResult = null;
+
+function escHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function stripMdBold(str) {
+  return String(str ?? "").replace(/\*\*/g, "");
+}
+
+function detailKvItem(label, valueHtml) {
+  return `
+    <div class="detail-kv-item">
+      <div class="detail-kv-label">${escHtml(label)}</div>
+      <div class="detail-kv-val">${valueHtml}</div>
+    </div>
+  `;
+}
+
+const detailModalEl = document.getElementById("detailInspectorModal");
+const detailModalTitleEl = document.getElementById("detailModalTitle");
+const detailModalSubtitleEl = document.getElementById("detailModalSubtitle");
+const detailModalBodyEl = document.getElementById("detailModalBody");
+
+function openDetailModal(title, subtitle, bodyHtml) {
+  if (!detailModalEl || !detailModalBodyEl) return;
+  if (detailModalTitleEl) detailModalTitleEl.textContent = title || "Details";
+  if (detailModalSubtitleEl) detailModalSubtitleEl.textContent = subtitle || "";
+  detailModalBodyEl.innerHTML = bodyHtml || "";
+  detailModalEl.classList.remove("hidden");
+}
+
+function closeDetailModal() {
+  detailModalEl?.classList.add("hidden");
+}
+
+document.getElementById("closeDetailModalBtn")?.addEventListener("click", closeDetailModal);
+detailModalEl?.addEventListener("click", (e) => {
+  if (e.target === detailModalEl) closeDetailModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && detailModalEl && !detailModalEl.classList.contains("hidden")) {
+    closeDetailModal();
+  }
+});
+
+window.copyCodeText = function (el) {
+  if (!el || !navigator.clipboard) return;
+  const full = el.dataset.copy || el.textContent || "";
+  if (!full || full === "—") return;
+  const orig = el.dataset.origText || el.textContent;
+  el.dataset.origText = orig;
+  navigator.clipboard.writeText(full).then(() => {
+    el.textContent = "Copied ✓";
+    setTimeout(() => {
+      el.textContent = orig;
+    }, 1400);
+  });
+};
 
 // --- Theme (Light / Dark) ---
 function getChartTheme() {
@@ -28,13 +91,13 @@ function getChartTheme() {
   return {
     text: isLight ? "#1e293b" : "#e2e8f0",
     tick: isLight ? "#475569" : "#cbd5e1",
-    grid: isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(148, 163, 184, 0.12)",
+    grid: isLight ? "rgba(15, 23, 42, 0.07)" : "rgba(148, 163, 184, 0.12)",
   };
 }
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem("cow_ai_theme", theme);
+  localStorage.setItem("cow_ai_theme_v2", theme);
   const icon = document.getElementById("themeToggleIcon");
   const txt = document.getElementById("themeToggleText");
   if (icon && txt) {
@@ -42,7 +105,7 @@ function applyTheme(theme) {
     txt.textContent = theme === "light" ? "Dark Mode" : "Light Mode";
   }
   if (modelsData.length) renderComparePage();
-  if (lastPredictionData) renderPredictionResults(lastPredictionData);
+  if (lastPredictionData) renderPredictionResults(lastPredictionData, false);
   const activeEval = document.querySelector(".nav-item.active[data-model]");
   if (activeEval) renderModelEvalPage(activeEval.dataset.model);
   if (document.getElementById("page-admin")?.classList.contains("active")) renderAdminPortal();
@@ -54,7 +117,7 @@ document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
   const cur = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   applyTheme(cur);
 });
-applyTheme(localStorage.getItem("cow_ai_theme") || "dark");
+applyTheme(localStorage.getItem("cow_ai_theme_v2") || "light");
 
 // --- Navigation ---
 function switchPage(pageId, modelId = null) {
@@ -122,7 +185,40 @@ const qualityBadge = document.getElementById("qualityBadge");
 const detectionBadge = document.getElementById("detectionBadge");
 const metadataBadge = document.getElementById("metadataBadge");
 const lineageBadge = document.getElementById("lineageBadge");
+const tamperSelectorBar = document.getElementById("tamperSelectorBar");
+const tamperTargetSelect = document.getElementById("tamperTargetSelect");
+const tamperModePill = document.getElementById("tamperModePill");
+const tamperModeHint = document.getElementById("tamperModeHint");
 let selectedFilename = "uploaded_image";
+
+const DEFAULT_TAMPER_HINT =
+  "All 8 checkpoints verified via Ed25519 signatures. Pick any tampered model above to demo a live boot-security block without modifying disk weights.";
+
+if (tamperTargetSelect) {
+  tamperTargetSelect.addEventListener("change", () => {
+    const val = tamperTargetSelect.value || "";
+    const selectedLabel = tamperTargetSelect.options[tamperTargetSelect.selectedIndex]?.text || val;
+    if (val) {
+      tamperSelectorBar?.classList.add("tamper-active");
+      if (tamperModePill) {
+        tamperModePill.className = "tamper-pill tampered";
+        tamperModePill.textContent = "Tamper Demo Armed — Will Block";
+      }
+      if (tamperModeHint) {
+        tamperModeHint.textContent = `Armed (${selectedLabel}): clicking Test Image will simulate modified weights on an isolated copy and trigger an HTTP 403 Ed25519/SHA-256 block (real files untouched).`;
+      }
+    } else {
+      tamperSelectorBar?.classList.remove("tamper-active");
+      if (tamperModePill) {
+        tamperModePill.className = "tamper-pill trusted";
+        tamperModePill.textContent = "Trusted Mode (8/8 Ed25519 ✓)";
+      }
+      if (tamperModeHint) {
+        tamperModeHint.textContent = DEFAULT_TAMPER_HINT;
+      }
+    }
+  });
+}
 
 function handleFile(file) {
   if (!file || !file.type.startsWith("image/")) return;
@@ -130,6 +226,7 @@ function handleFile(file) {
   const reader = new FileReader();
   reader.onload = (e) => {
     selectedImageDataUrl = e.target.result;
+    lastTriageResult = null;
     imagePreview.src = selectedImageDataUrl;
     imagePreview.classList.remove("hidden");
     uploadPlaceholder.classList.add("hidden");
@@ -160,6 +257,9 @@ dropZone.addEventListener("drop", (e) => {
 
 clearBtn.addEventListener("click", () => {
   selectedImageDataUrl = null;
+  lastPredictionData = null;
+  lastTriageResult = null;
+  closeDiagnosticReportModal();
   imageInput.value = "";
   imagePreview.src = "";
   imagePreview.classList.add("hidden");
@@ -180,7 +280,7 @@ clearBtn.addEventListener("click", () => {
 testBtn.addEventListener("click", async () => {
   if (!selectedImageDataUrl) return;
   testBtn.disabled = true;
-  document.getElementById("testBtnText").textContent = "Testing...";
+  document.getElementById("testBtnText").textContent = "Analyzing Image...";
   document.getElementById("testSpinner").classList.remove("hidden");
   predictError.classList.add("hidden");
   predictWarning.classList.add("hidden");
@@ -196,33 +296,42 @@ testBtn.addEventListener("click", async () => {
       farm_id: document.getElementById("metaFarmId").value.trim(),
       camera_source: document.getElementById("metaCamera").value.trim(),
     };
-    const simulateTamper = Boolean(document.getElementById("simulateTamperToggle")?.checked);
+    const tamperVal = tamperTargetSelect ? tamperTargetSelect.value || "" : "";
+    const simulateTamper = Boolean(tamperVal);
+    const [tamperModelId, tamperPrecision] = tamperVal ? tamperVal.split(":") : ["resnet18", "int8"];
     const res = await fetch("/api/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: selectedImageDataUrl, metadata: userMeta, simulate_tamper: simulateTamper }),
+      body: JSON.stringify({
+        image: selectedImageDataUrl,
+        metadata: userMeta,
+        simulate_tamper: simulateTamper,
+        tamper_model_id: tamperModelId,
+        tamper_precision: tamperPrecision,
+      }),
     });
     const data = await res.json();
     if (data.quality) {
       const q = data.quality;
       const calTxt = data.image_calibration ? ` | Contrast: ${data.image_calibration.contrast_std}` : "";
-      qualityBadge.textContent = `Quality Gate (${q.quality_pass ? "PASS" : "FAIL"}): ${q.resolution} | Blur: ${q.blur_score} | Brightness: ${q.brightness_score}${calTxt}`;
+      qualityBadge.textContent = `Image Quality Check (${q.quality_pass ? "Passed" : "Failed"}): ${q.resolution} | Sharpness: ${q.blur_score} | Brightness: ${q.brightness_score}${calTxt}`;
       qualityBadge.classList.toggle("fail", !q.quality_pass);
       qualityBadge.classList.remove("hidden");
     }
     if (data.metadata) {
       const md = data.metadata;
-      const parts = [`ID: ${md.request_id}`, `SHA256: ${md.image_sha256}`, `Size: ${(md.file_size_bytes / 1024).toFixed(1)} KB`];
+      const parts = [`ID: ${md.request_id}`, `SHA-256: ${md.image_sha256}`, `Size: ${(md.file_size_bytes / 1024).toFixed(1)} KB`];
       if (md.animal_id) parts.push(`Animal: ${md.animal_id}`);
       if (md.farm_id) parts.push(`Farm: ${md.farm_id}`);
       if (md.exif && Object.keys(md.exif).length) parts.push(`EXIF: ${Object.keys(md.exif).join(", ")}`);
-      metadataBadge.textContent = `Metadata Attached: ${parts.join(" | ")}`;
+      metadataBadge.textContent = `Audit Record Attached: ${parts.join(" | ")}`;
       metadataBadge.classList.remove("hidden");
     }
     if (data.model_lineage) {
       const lin = data.model_lineage;
       const cnt = (lin.models || []).length;
-      lineageBadge.textContent = `Model Lineage Stamped: Ed25519 PubKey ${lin.pub_key_fingerprint || "—"} | ${cnt} FP32 + ${cnt} INT8 SHA-256 hashes logged`;
+      const dsVer = lin.models?.[0]?.dataset_version || "v1";
+      lineageBadge.textContent = `Model Provenance Verified: Dataset ${dsVer} | Ed25519 Key ${lin.pub_key_fingerprint || "—"} | ${cnt} Cloud + ${cnt} Edge SHA-256 Hashes`;
       lineageBadge.classList.remove("hidden");
     }
     if (!res.ok) {
@@ -244,14 +353,14 @@ testBtn.addEventListener("click", async () => {
       if (d.OnlyCowNoseDetected) partLabel = "Cow Nose / Muzzle";
       else if (d.OnlyCowFootDetected) partLabel = "Cow Foot / Hoof";
       else if (d.detected_part) partLabel = "Partial Cow Body Part";
-      detectionBadge.textContent = `LLM Check: Cow Detected (${partLabel})` + (d.reason ? ` — ${d.reason}` : "");
+      detectionBadge.textContent = `Subject Verification: Cow Confirmed (${partLabel})` + (d.reason ? ` — ${d.reason}` : "");
       detectionBadge.classList.remove("hidden");
     }
     if (data.warning || data.hitl_required) {
       const msgs = [];
       if (data.warning) msgs.push(data.warning);
       if (data.hitl_required) {
-        msgs.push(`Human-in-the-Loop Review Flagged (${(data.hitl_reasons || []).join(", ")}) — CAIO can approve or override in Admin Portal.`);
+        msgs.push(`Veterinarian Review Recommended (${(data.hitl_reasons || []).join(", ")}) — Available in Audit Logs & Vet Review.`);
       }
       predictWarning.textContent = msgs.join(" | ");
       predictWarning.classList.remove("hidden");
@@ -262,7 +371,7 @@ testBtn.addEventListener("click", async () => {
     predictError.classList.remove("hidden");
   } finally {
     testBtn.disabled = false;
-    document.getElementById("testBtnText").textContent = "Test Image";
+    document.getElementById("testBtnText").textContent = "Run Diagnostic Analysis";
     document.getElementById("testSpinner").classList.add("hidden");
   }
 });
@@ -288,8 +397,11 @@ function renderProbBars(probMap, topClass) {
     .join("");
 }
 
-function renderPredictionResults(data) {
+function renderPredictionResults(data, autoOpenReport = true) {
   lastPredictionData = data;
+  if (autoOpenReport || !lastTriageResult) {
+    lastTriageResult = data.triage || null;
+  }
   const { ensemble, models, classes } = data;
   const ct = getChartTheme();
 
@@ -472,6 +584,10 @@ function renderPredictionResults(data) {
   } else if (liveM1Card) {
     liveM1Card.classList.add("hidden");
   }
+
+  if (autoOpenReport) {
+    openDiagnosticReportModal(data);
+  }
 }
 
 // --- Compare Page ---
@@ -492,17 +608,24 @@ function renderComparePage() {
     <thead>
       <tr>
         <th>Model</th>
+        <th>Trained Dataset</th>
         ${metricKeys.map((k) => `<th>${k}</th>`).join("")}
       </tr>
     </thead>
     <tbody>
       ${modelsData
         .map(
-          (m) => `
+          (m) => {
+            const ds = m.dataset || {};
+            const dsHtml = ds.source_url
+              ? `<span style="white-space:nowrap;"><span class="status-pill pass">${ds.version || "v1"}</span> <a href="${ds.source_url}" target="_blank" rel="noopener" title="${ds.source_url}" style="color:var(--accent);font-size:12px;white-space:nowrap;">Dataset &#8599;</a></span>`
+              : "—";
+            return `
         <tr>
           <td>
             <button class="toggle-btn" onclick="switchPage('model-eval','${m.id}')">${m.name}</button>
           </td>
+          <td>${dsHtml}</td>
           ${metricKeys
             .map((k) => {
               const val = m.overall_metrics?.[k];
@@ -510,7 +633,8 @@ function renderComparePage() {
             })
             .join("")}
         </tr>
-      `
+      `;
+          }
         )
         .join("")}
     </tbody>
@@ -659,6 +783,11 @@ function renderModelEvalPage(modelId) {
     </div>
 
     <div class="meta-strip">
+      ${
+        m.dataset
+          ? `<div class="meta-tag"><strong>Trained Dataset:</strong> <span class="status-pill pass">${m.dataset.version || "v1"}</span> <a href="${m.dataset.source_url}" target="_blank" rel="noopener" title="${m.dataset.source_url}" style="color:var(--accent);text-decoration:underline;white-space:nowrap;">Dataset &#8599;</a> (${m.dataset.train_samples} train / ${m.dataset.val_samples} val)</div>`
+          : ""
+      }
       ${metaEntries.map(([k, v]) => `<div class="meta-tag"><strong>${k}:</strong> ${v}</div>`).join("")}
     </div>
 
@@ -873,7 +1002,7 @@ function renderModelEvalPage(modelId) {
               <td>${CLASS_LABELS[r.true] || r.true}</td>
               <td style="color:#fca5a5">${CLASS_LABELS[r.pred] || r.pred}</td>
               <td>${r.confidence}%</td>
-              <td><code>${r.filename}</code></td>
+              <td><code class="copyable-code" data-copy="${escHtml(r.filename || "")}" title="${escHtml(r.filename || "")} (Click to copy)" onclick="copyCodeText(this)">${escHtml(r.filename || "—")}</code></td>
             </tr>
           `
             )
@@ -924,8 +1053,8 @@ async function renderAdminPortal() {
   container.innerHTML = `
     <header class="page-header">
       <div>
-        <h1>Chief AI Officer (CAIO) Admin Portal</h1>
-        <p>Live governance view: DVC model integrity, probability calibration, pipeline gate funnel, and inference audit metadata.</p>
+        <h1>Clinical Audit Logs &amp; Veterinarian Review</h1>
+        <p>Live clinical governance: model integrity checksums, probability calibration, pipeline gate analytics, and veterinarian sign-off.</p>
       </div>
       <button class="btn btn-secondary" onclick="renderAdminPortal()">↻ Refresh Status</button>
     </header>
@@ -982,30 +1111,28 @@ async function renderAdminPortal() {
         <table class="data-table">
           <thead>
             <tr>
-              <th>Model</th><th>DVC Status</th><th>Boot Signature (Ed25519)</th><th>Size</th><th>MD5 Checksum</th>
-              <th>Top-1 Acc</th><th>Log Loss</th><th>Temp (T)</th><th>DVC Pointer</th>
+              <th>Model</th><th>Trained Dataset</th><th>Top-1 Acc</th><th>Trust Status</th><th>Temp (T)</th><th>Details</th>
             </tr>
           </thead>
           <tbody>
             ${registry
-              .map(
-                (m) => `
+              .map((m, idx) => {
+                const ds = m.dataset || {};
+                const dsCell = ds.source_url
+                  ? `<span style="white-space:nowrap;"><span class="status-pill pass">${ds.version || "v1"}</span> <a href="${ds.source_url}" target="_blank" rel="noopener" title="${ds.source_url}" style="color:var(--accent);font-size:12px;white-space:nowrap;">Dataset &#8599;</a></span>`
+                  : "—";
+                const allOk = m.dvc_verified && m.fp32_signed_verified && m.int8_signed_verified;
+                return `
               <tr>
-                <td><strong>${m.name}</strong></td>
-                <td><span class="status-pill ${m.dvc_verified ? "pass" : "fail"}">${m.dvc_verified ? "DVC Verified" : "Unverified"}</span></td>
-                <td>
-                  <span class="status-pill ${m.fp32_signed_verified ? "pass" : "fail"}">FP32 ${m.fp32_signed_verified ? "✓" : "✗"}</span>
-                  <span class="status-pill ${m.int8_signed_verified ? "pass" : "fail"}">INT8 ${m.int8_signed_verified ? "✓" : "✗"}</span>
-                </td>
-                <td>${m.size_mb} MB</td>
-                <td><code>${(m.md5 || "").slice(0, 12)}...</code></td>
+                <td><strong>${escHtml(m.name)}</strong></td>
+                <td>${dsCell}</td>
                 <td>${m.top1_accuracy != null ? m.top1_accuracy.toFixed(4) : "—"}</td>
-                <td>${m.log_loss != null ? m.log_loss.toFixed(4) : "—"}</td>
+                <td><span class="status-pill ${allOk ? "pass" : "fail"}">${allOk ? "DVC + Ed25519 ✓" : "Check Required"}</span></td>
                 <td>${Number(m.temperature).toFixed(2)}</td>
-                <td><code>${m.dvc_file || "—"}</code></td>
+                <td><button class="toggle-btn" type="button" onclick="inspectRegistryModel(${idx})">Details</button></td>
               </tr>
-            `
-              )
+            `;
+              })
               .join("")}
           </tbody>
         </table>
@@ -1014,44 +1141,33 @@ async function renderAdminPortal() {
 
     <div class="card">
       <div class="card-head-row">
-        <h3>Model Lineage &amp; Provenance Chain (Dataset &rarr; Backbone &rarr; FP32 &rarr; Calibration &rarr; INT8 &rarr; Ed25519)</h3>
+        <h3>Model Lineage &amp; Provenance Chain</h3>
         <button class="toggle-btn" id="toggleLineageJsonBtn">View Full Lineage JSON</button>
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Model</th><th>Dataset &amp; Training</th><th>FP32 Checkpoint (DVC + SHA-256)</th>
-              <th>Calibration (T*)</th><th>INT8 Edge Derivative (Parent Link)</th><th>Trust</th>
+              <th>Model</th><th>Dataset</th><th>Calibration (T*)</th><th>Trust</th><th>Details</th>
             </tr>
           </thead>
           <tbody>
             ${lineageModels
-              .map((lm) => {
+              .map((lm, idx) => {
                 const tr = lm.training || {};
                 const fp = lm.fp32_artifact || {};
                 const cal = lm.calibration || {};
                 const i8 = lm.int8_edge_artifact || {};
                 return `
                   <tr>
-                    <td><strong>${lm.name}</strong><br/><span style="font-size:11.5px;color:var(--muted)">${tr.architecture || ""}</span></td>
-                    <td style="font-size:12px;">
-                      <code>${lm.dataset?.name || ""}</code> (${lm.dataset?.train_samples}/${lm.dataset?.val_samples})<br/>
-                      <span style="color:var(--muted)">${tr.generated || ""} · ${tr.hyperparameters || ""}</span>
+                    <td><strong>${escHtml(lm.name)}</strong><br/><span style="font-size:11.5px;color:var(--muted)">${escHtml(tr.architecture || "")}</span></td>
+                    <td style="font-size:12px;white-space:nowrap;">
+                      <span class="status-pill pass">${escHtml(lm.dataset?.version || "v1")}</span>
+                      <a href="${lm.dataset?.source_url || "#"}" target="_blank" rel="noopener" title="${lm.dataset?.source_url || ""}" style="color:var(--accent);text-decoration:underline;white-space:nowrap;">Dataset &#8599;</a>
                     </td>
-                    <td style="font-size:12px;">
-                      DVC MD5: <code>${(fp.dvc_md5 || "—").slice(0, 12)}</code><br/>
-                      SHA-256: <code>${(fp.sha256 || "—").slice(0, 12)}</code> (${fp.size_mb} MB)
-                    </td>
-                    <td style="font-size:12px;">
-                      <strong>T = ${cal.active_temperature ?? "—"}</strong><br/>
-                      ECE: ${cal.ece_before ?? "—"} &rarr; ${cal.ece_after ?? "—"}
-                    </td>
-                    <td style="font-size:12px;">
-                      Parent: <code>${(i8.parent_fp32_sha256 || "—").slice(0, 12)}</code><br/>
-                      INT8 SHA: <code>${(i8.sha256 || "—").slice(0, 12)}</code> (-${i8.size_reduction_pct ?? 0}%)
-                    </td>
+                    <td style="font-size:12px;"><strong>T = ${cal.active_temperature ?? "—"}</strong></td>
                     <td><span class="status-pill ${fp.signed_trusted && i8.signed_trusted ? "pass" : "fail"}">${fp.signed_trusted && i8.signed_trusted ? "Ed25519 ✓" : "Untrusted"}</span></td>
+                    <td><button class="toggle-btn" type="button" onclick="inspectLineageModel(${idx})">Details</button></td>
                   </tr>
                 `;
               })
@@ -1064,23 +1180,20 @@ async function renderAdminPortal() {
 
     <div class="card">
       <div class="card-head-row">
-        <h3>Human-in-the-Loop (HITL) — CAIO Decision Queue</h3>
+        <h3>Human-in-the-Loop (HITL) — Veterinarian / CAIO Decision Queue</h3>
       </div>
       <p style="font-size:12.5px;color:var(--muted);margin-top:0;">Cases with low confidence (&lt;75%), model disagreement (&lt;3/4), or warnings are flagged for CAIO / Veterinarian sign-off or override.</p>
-      <div class="table-wrap">
-        <table id="hitlQueueTable" class="data-table"></table>
-      </div>
+      <div id="hitlQueueList" class="hitl-card-list"></div>
     </div>
 
     <div class="card">
       <div class="card-head-row">
-        <h3>Inference Audit Log &amp; Metadata (${logs.length})</h3>
+        <h3>Inference Audit Log (${logs.length})</h3>
         <input id="auditFilterInput" class="filter-input" type="text" placeholder="Filter by status, animal, farm, class..." />
       </div>
       <div class="table-wrap">
         <table id="auditLogTable" class="data-table"></table>
       </div>
-      <pre id="auditDetailBox" class="raw-md hidden" style="margin-top:14px;"></pre>
     </div>
   `;
 
@@ -1124,20 +1237,23 @@ async function renderAdminPortal() {
     }
   });
 
-  // Audit Log table
+  window._adminRegistry = registry;
+  window._adminLineageModels = lineageModels;
+
+  // Audit Log table (clean 6-column view + Details popup)
   const renderAuditTable = (q = "") => {
     const ql = q.toLowerCase();
     const filtered = logs.filter((r) => !ql || JSON.stringify(r).toLowerCase().includes(ql));
     const tbl = document.getElementById("auditLogTable");
     if (!filtered.length) {
-      tbl.innerHTML = `<tbody><tr><td style="color:var(--muted)">No inference events logged yet. Run a test on Live Image Test.</td></tr></tbody>`;
+      tbl.innerHTML = `<tbody><tr><td style="color:var(--muted)">No inference events logged yet. Run a diagnostic analysis first.</td></tr></tbody>`;
       return;
     }
     tbl.innerHTML = `
       <thead>
         <tr>
           <th>Timestamp (UTC)</th><th>Status</th><th>Animal / Farm</th>
-          <th>Quality</th><th>Prediction</th><th>Latency</th><th>Inspect</th>
+          <th>Prediction</th><th>Latency</th><th>Details</th>
         </tr>
       </thead>
       <tbody>
@@ -1146,18 +1262,16 @@ async function renderAdminPortal() {
             const st = r.status || "";
             const pillCls = st === "PASSED" ? "pass" : st === "REJECTED_QUALITY" ? "warn" : "fail";
             const md = r.metadata || {};
-            const qual = r.quality || {};
             const ens = r.ensemble;
             const predTxt = ens ? `${CLASS_LABELS[ens.predicted_class] || ens.predicted_class} (${(ens.confidence * 100).toFixed(1)}%)` : "—";
             return `
               <tr>
                 <td>${(r.timestamp_utc || "").replace("T", " ").slice(0, 19)}</td>
                 <td><span class="status-pill ${pillCls}">${st}</span></td>
-                <td>${md.animal_id || "—"} / ${md.farm_id || "—"}</td>
-                <td>${qual.resolution || "—"} | Blur ${qual.blur_score ?? "—"}</td>
-                <td>${predTxt}</td>
+                <td>${escHtml(md.animal_id || "—")} / ${escHtml(md.farm_id || "—")}</td>
+                <td>${escHtml(predTxt)}</td>
                 <td>${r.total_latency_ms ?? "—"} ms</td>
-                <td><button class="toggle-btn" onclick="inspectAuditRow(${idx})">JSON</button></td>
+                <td><button class="toggle-btn" type="button" onclick="inspectAuditRow(${idx})">Details</button></td>
               </tr>
             `;
           })
@@ -1175,73 +1289,66 @@ async function renderAdminPortal() {
     linBox?.classList.toggle("hidden");
   });
 
-  // HITL Queue
+  // HITL Queue (Clean stacked review cards — zero horizontal overflow)
   const passedLogs = logs.filter((r) => r.status === "PASSED");
-  const hitlTbl = document.getElementById("hitlQueueTable");
+  window._adminHitlCases = passedLogs;
+  const hitlList = document.getElementById("hitlQueueList");
   if (!passedLogs.length) {
-    hitlTbl.innerHTML = `<tbody><tr><td style="color:var(--muted)">No passed predictions yet to review.</td></tr></tbody>`;
+    hitlList.innerHTML = `<div style="color:var(--muted);font-size:13px;">No passed predictions yet to review.</div>`;
   } else {
-    hitlTbl.innerHTML = `
-      <thead>
-        <tr>
-          <th>Cow Photo</th><th>Request / Animal</th><th>AI Ensemble &amp; Model Votes</th><th>Flag Reason</th>
-          <th>CAIO Decision</th><th>Final Label</th><th>Notes &amp; Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${passedLogs
-          .map((r) => {
-            const rid = r.request_id;
-            const md = r.metadata || {};
-            const ens = r.ensemble || {};
-            const dec = r.hitl_decision;
-            const flagTxt = r.hitl_required ? (r.hitl_reasons || []).join(", ") : "Routine";
-            const statusPill = dec
-              ? `<span class="status-pill pass">${dec.decision}</span>`
-              : r.hitl_required
-              ? `<span class="status-pill warn">NEEDS REVIEW</span>`
-              : `<span class="status-pill">AUTO-OK</span>`;
-            const curLabel = dec?.final_label || ens.predicted_class || "healthy";
-            const imgThumb = md.image_url
-              ? `<img src="${md.image_url}" alt="Cow" style="width:62px;height:62px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--border);" onclick="openLightbox('${md.image_url}','${rid} — Cow Photo')" />`
-              : "—";
-            const camThumb = r.m1_summary?.gradcam_url
-              ? `<img src="${r.m1_summary.gradcam_url}" alt="Grad-CAM" title="Grad-CAM (${r.m1_summary.verdict}, Focus ${r.m1_summary.foreground_focus_pct}%)" style="width:62px;height:62px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--accent);margin-left:6px;" onclick="openLightbox('${r.m1_summary.gradcam_url}','${rid} — Grad-CAM (${r.m1_summary.verdict})')" />`
-              : "";
-            const votesTxt = (r.models_summary || [])
-              .map((mv) => `${mv.name}: ${CLASS_LABELS[mv.predicted_class] || mv.predicted_class} (${(mv.confidence * 100).toFixed(0)}%)`)
-              .join("<br/>");
-            return `
-              <tr>
-                <td><div style="display:flex;align-items:center;">${imgThumb}${camThumb}</div></td>
-                <td><code>${rid}</code><br/><span style="font-size:12px;color:var(--muted)">${md.animal_id || "—"} / ${md.farm_id || "—"}</span></td>
-                <td>
-                  <strong>${CLASS_LABELS[ens.predicted_class] || ens.predicted_class}</strong> (${((ens.confidence || 0) * 100).toFixed(1)}%, ${ens.agreement || ""})
-                  <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${votesTxt}</div>
-                </td>
-                <td style="font-size:12px;color:var(--muted)">${flagTxt}</td>
-                <td>${statusPill}</td>
-                <td>
-                  <select id="hitl-label-${rid}" class="filter-input" style="min-width:130px;padding:4px 8px;">
-                    ${Object.entries(CLASS_LABELS)
-                      .map(([k, lbl]) => `<option value="${k}" ${k === curLabel ? "selected" : ""}>${lbl}</option>`)
-                      .join("")}
-                  </select>
-                </td>
-                <td>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                    <input id="hitl-notes-${rid}" class="filter-input" style="min-width:140px;padding:4px 8px;" placeholder="Doctor / CAIO notes..." value="${dec?.reviewer_notes || ""}" />
-                    <button class="toggle-btn active" onclick="submitHitlDecision('${rid}','APPROVED')">Approve</button>
-                    <button class="toggle-btn" onclick="submitHitlDecision('${rid}','OVERRIDDEN')">Override</button>
-                    <button class="toggle-btn" onclick="submitHitlDecision('${rid}','ESCALATED')">Escalate</button>
+    hitlList.innerHTML = passedLogs
+      .map((r, idx) => {
+        const rid = r.request_id;
+        const md = r.metadata || {};
+        const ens = r.ensemble || {};
+        const dec = r.hitl_decision;
+        const flagTxt = r.hitl_required ? (r.hitl_reasons || []).join(", ") : "Routine";
+        const statusPill = dec
+          ? `<span class="status-pill pass">${dec.decision}</span>`
+          : r.hitl_required
+          ? `<span class="status-pill warn">NEEDS REVIEW</span>`
+          : `<span class="status-pill">AUTO-OK</span>`;
+        const curLabel = dec?.final_label || ens.predicted_class || "healthy";
+        const imgThumb = md.image_url
+          ? `<img src="${md.image_url}" alt="Cow" style="width:58px;height:58px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--border);flex-shrink:0;" onclick="openLightbox('${md.image_url}','${rid} — Cow Photo')" />`
+          : "";
+        const camThumb = r.m1_summary?.gradcam_url
+          ? `<img src="${r.m1_summary.gradcam_url}" alt="Grad-CAM" title="Grad-CAM (${r.m1_summary.verdict}, Focus ${r.m1_summary.foreground_focus_pct}%)" style="width:58px;height:58px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--accent);flex-shrink:0;" onclick="openLightbox('${r.m1_summary.gradcam_url}','${rid} — Grad-CAM (${r.m1_summary.verdict})')" />`
+          : "";
+        return `
+          <div class="hitl-case-card">
+            <div class="hitl-case-top">
+              <div class="hitl-case-media">
+                ${imgThumb}${camThumb}
+                <div class="hitl-case-meta">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong>${escHtml(CLASS_LABELS[ens.predicted_class] || ens.predicted_class)}</strong>
+                    <span style="font-size:13px;color:var(--muted);">${((ens.confidence || 0) * 100).toFixed(1)}% · Agreement ${ens.agreement || "—"}</span>
+                    ${statusPill}
                   </div>
-                </td>
-              </tr>
-            `;
-          })
-          .join("")}
-      </tbody>
-    `;
+                  <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+                    Request <code>${escHtml(rid)}</code> · Animal: ${escHtml(md.animal_id || "—")} · Farm: ${escHtml(md.farm_id || "—")} · Flag: ${escHtml(flagTxt)}
+                  </div>
+                </div>
+              </div>
+              <button class="toggle-btn" type="button" onclick="inspectHitlCase(${idx})">Details &amp; Model Votes</button>
+            </div>
+            <div class="hitl-case-actions">
+              <label for="hitl-label-${rid}" style="font-size:12px;color:var(--muted);font-weight:600;">Final Label:</label>
+              <select id="hitl-label-${rid}" class="filter-input" style="min-width:130px;padding:5px 8px;">
+                ${Object.entries(CLASS_LABELS)
+                  .map(([k, lbl]) => `<option value="${k}" ${k === curLabel ? "selected" : ""}>${lbl}</option>`)
+                  .join("")}
+              </select>
+              <input id="hitl-notes-${rid}" class="filter-input" style="padding:5px 10px;" placeholder="Veterinarian / CAIO notes..." value="${escHtml(dec?.reviewer_notes || "")}" />
+              <button class="toggle-btn active" type="button" onclick="submitHitlDecision('${rid}','APPROVED')">Approve</button>
+              <button class="toggle-btn" type="button" onclick="submitHitlDecision('${rid}','OVERRIDDEN')">Override</button>
+              <button class="toggle-btn" type="button" onclick="submitHitlDecision('${rid}','ESCALATED')">Escalate</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
   }
 }
 
@@ -1261,12 +1368,95 @@ window.submitHitlDecision = async function (requestId, decision) {
   if (res.ok) renderAdminPortal();
 };
 
+window.inspectRegistryModel = function (idx) {
+  const m = (window._adminRegistry || [])[idx];
+  if (!m) return;
+  const ds = m.dataset || {};
+  const html = `
+    <div class="detail-kv-grid">
+      ${detailKvItem("Architecture", escHtml(m.name))}
+      ${detailKvItem("Trained Dataset", `<span class="status-pill pass">${escHtml(ds.version || "v1")}</span> <a href="${ds.source_url || "#"}" target="_blank" rel="noopener" style="color:var(--accent);">Dataset &#8599;</a>`)}
+      ${detailKvItem("Top-1 Accuracy", m.top1_accuracy != null ? m.top1_accuracy.toFixed(4) : "—")}
+      ${detailKvItem("Log Loss / Temp (T)", `${m.log_loss != null ? m.log_loss.toFixed(4) : "—"} · T = ${Number(m.temperature).toFixed(2)}`)}
+      ${detailKvItem("Checkpoint Size", `${m.size_mb} MB`)}
+      ${detailKvItem("DVC & Signature Status", `DVC: ${m.dvc_verified ? "Verified ✓" : "No"} · FP32: ${m.fp32_signed_verified ? "✓" : "✗"} · INT8: ${m.int8_signed_verified ? "✓" : "✗"}`)}
+      ${detailKvItem("MD5 Checksum (Click to copy)", `<code data-copy="${escHtml(m.md5 || "")}" onclick="copyCodeText(this)">${escHtml(m.md5 || "—")}</code>`)}
+      ${detailKvItem("Full DVC Pointer Path (Click to copy)", `<code data-copy="${escHtml(m.dvc_file || "")}" onclick="copyCodeText(this)">${escHtml(m.dvc_file || "—")}</code>`)}
+    </div>
+  `;
+  openDetailModal(`Model Registry — ${m.name}`, "Checkpoint integrity, DVC metadata, and signature status", html);
+};
+
+window.inspectLineageModel = function (idx) {
+  const lm = (window._adminLineageModels || [])[idx];
+  if (!lm) return;
+  const tr = lm.training || {};
+  const fp = lm.fp32_artifact || {};
+  const cal = lm.calibration || {};
+  const i8 = lm.int8_edge_artifact || {};
+  const ds = lm.dataset || {};
+  const html = `
+    <div class="detail-kv-grid">
+      ${detailKvItem("Model & Backbone", `${escHtml(lm.name)} · ${escHtml(tr.architecture || "—")}`)}
+      ${detailKvItem("Dataset Provenance", `<span class="status-pill pass">${escHtml(ds.version || "v1")}</span> <a href="${ds.source_url || "#"}" target="_blank" rel="noopener" style="color:var(--accent);">Dataset &#8599;</a> (${ds.train_samples} train / ${ds.val_samples} val)`)}
+      ${detailKvItem("Training Run", `${escHtml(tr.generated || "—")}`)}
+      ${detailKvItem("Hyperparameters", escHtml(stripMdBold(tr.hyperparameters || "—")))}
+      ${detailKvItem("Calibration (Temperature)", `T = ${cal.active_temperature ?? "—"} · ECE ${cal.ece_before ?? "—"} → ${cal.ece_after ?? "—"}`)}
+      ${detailKvItem("Edge Compression Savings", `${i8.size_reduction_pct ?? 0}% (${fp.size_mb} MB FP32)`)}
+      ${detailKvItem("FP32 DVC MD5 (Click to copy)", `<code data-copy="${escHtml(fp.dvc_md5 || "")}" onclick="copyCodeText(this)">${escHtml(fp.dvc_md5 || "—")}</code>`)}
+      ${detailKvItem("FP32 SHA-256 (Click to copy)", `<code data-copy="${escHtml(fp.sha256 || "")}" onclick="copyCodeText(this)">${escHtml(fp.sha256 || "—")}</code>`)}
+      ${detailKvItem("Parent FP32 Link (Click to copy)", `<code data-copy="${escHtml(i8.parent_fp32_sha256 || "")}" onclick="copyCodeText(this)">${escHtml(i8.parent_fp32_sha256 || "—")}</code>`)}
+      ${detailKvItem("INT8 Edge SHA-256 (Click to copy)", `<code data-copy="${escHtml(i8.sha256 || "")}" onclick="copyCodeText(this)">${escHtml(i8.sha256 || "—")}</code>`)}
+    </div>
+  `;
+  openDetailModal(`Model Lineage — ${lm.name}`, "End-to-end provenance from dataset to signed INT8 edge weights", html);
+};
+
+function renderLogDetailBody(item) {
+  const md = item.metadata || {};
+  const op = item.operation_identity || {};
+  const qual = item.quality || {};
+  const ens = item.ensemble || {};
+  const votes = (item.models_summary || [])
+    .map((mv) => `<li><strong>${escHtml(mv.name)}:</strong> ${escHtml(CLASS_LABELS[mv.predicted_class] || mv.predicted_class)} (${(mv.confidence * 100).toFixed(2)}%)</li>`)
+    .join("");
+  return `
+    <div class="detail-kv-grid">
+      ${detailKvItem("Request ID", `<code>${escHtml(item.request_id || "—")}</code>`)}
+      ${detailKvItem("Operation Secret Key (Click to copy)", `<code data-copy="${escHtml(op.operation_secret_key || "")}" onclick="copyCodeText(this)">${escHtml(op.operation_secret_key || "N/A")}</code>`)}
+      ${detailKvItem("Status / Latency", `${escHtml(item.status || "—")} · ${item.total_latency_ms ?? "—"} ms`)}
+      ${detailKvItem("Timestamp (UTC)", escHtml((item.timestamp_utc || "").replace("T", " ").slice(0, 19)))}
+      ${detailKvItem("Animal / Farm / Camera", `${escHtml(md.animal_id || "—")} / ${escHtml(md.farm_id || "—")} / ${escHtml(md.camera_source || "—")}`)}
+      ${detailKvItem("Image Quality", qual.resolution ? `${qual.resolution} · Blur ${qual.blur_score ?? "—"}` : "—")}
+      ${detailKvItem("Ensemble Result", ens.predicted_class ? `${escHtml(CLASS_LABELS[ens.predicted_class] || ens.predicted_class)} (${(ens.confidence * 100).toFixed(2)}%, ${ens.agreement || "—"})` : "—")}
+      ${detailKvItem("M1 Grad-CAM Focus", item.m1_summary ? `${item.m1_summary.foreground_focus_pct}% (${escHtml(item.m1_summary.verdict)})` : "—")}
+    </div>
+    ${votes ? `<div class="report-section-card" style="margin-top:12px;"><h3 style="margin:0 0 8px;">Individual Model Votes</h3><ul class="protocol-list">${votes}</ul></div>` : ""}
+    <div style="margin-top:12px;">
+      <button class="toggle-btn" type="button" onclick="document.getElementById('detailRawJsonPre')?.classList.toggle('hidden')">Toggle Raw JSON Record</button>
+      <pre id="detailRawJsonPre" class="raw-md hidden" style="margin-top:10px;">${escHtml(JSON.stringify(item, null, 2))}</pre>
+    </div>
+  `;
+}
+
+window.inspectHitlCase = function (idx) {
+  const item = (window._adminHitlCases || [])[idx];
+  if (!item) return;
+  openDetailModal(
+    `HITL Case Details — ${item.request_id || ""}`,
+    `Operation Secret Key & full multi-model audit breakdown`,
+    renderLogDetailBody(item)
+  );
+};
+
 window.inspectAuditRow = function (idx) {
-  const box = document.getElementById("auditDetailBox");
   const item = (window._filteredAuditLogs || [])[idx];
   if (!item) return;
-  box.textContent = JSON.stringify(item, null, 2);
-  box.classList.remove("hidden");
+  openDetailModal(
+    `Audit Record — ${item.request_id || ""}`,
+    `${item.status || ""} · ${(item.timestamp_utc || "").replace("T", " ").slice(0, 19)} UTC`,
+    renderLogDetailBody(item)
+  );
 };
 
 // --- Model Governance (M1: Explainability & Shortcut Audit) ---
@@ -1289,11 +1479,11 @@ async function renderGovernancePage() {
   container.innerHTML = `
     <header class="page-header">
       <div>
-        <h1>Model Governance — M1: Explainability &amp; Shortcut Audit</h1>
-        <p>Stage 2 (AI Model) · Verify models flag disease from animal lesions rather than background shortcuts (Grad-CAM + Background Masking + Vet Review).</p>
+        <h1>Visual Explainability &amp; Background Shortcut Audit</h1>
+        <p>Verify that AI models diagnose lesions on the animal itself rather than background artifacts (Grad-CAM + Background Masking + Vet Sign-Off).</p>
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="btn btn-secondary" onclick="switchPage('admin')">Open CAIO Admin Portal</button>
+        <button class="btn btn-secondary" onclick="switchPage('admin')">Open Audit Logs &amp; Vet Review</button>
         <button class="btn btn-secondary" onclick="renderGovernancePage()">↻ Refresh</button>
       </div>
     </header>
@@ -1442,7 +1632,7 @@ async function renderGovernancePage() {
                         <tr>
                           <td>${(r.timestamp_utc || "").replace("T", " ").slice(0, 16)}</td>
                           <td>${gImg}</td>
-                          <td><strong>${r.model_id}</strong><br/><code>${r.model_version_md5 || "—"}</code></td>
+                          <td><strong>${r.model_id}</strong><br/><code class="copyable-code" data-copy="${escHtml(r.model_version_md5 || "")}" title="${escHtml(r.model_version_md5 || "")} (Click to copy)" onclick="copyCodeText(this)">${escHtml((r.model_version_md5 || "—").slice(0, 12))}</code></td>
                           <td>${CLASS_LABELS[r.predicted_class] || r.predicted_class}</td>
                           <td>${(r.orig_conf * 100).toFixed(1)}% / ${(r.animal_only_conf * 100).toFixed(1)}% / ${(r.bg_only_conf * 100).toFixed(1)}%</td>
                           <td>${r.foreground_focus_pct}%</td>
@@ -1678,13 +1868,13 @@ async function renderM4Page() {
   container.innerHTML = `
     <header class="page-header">
       <div>
-        <h1>M4 · Edge Quantization &amp; Signed Models</h1>
-        <p>Symmetric per-channel INT8 weight compression, FP32 vs. INT8 per-subgroup validation, Ed25519 weight signing, and boot verification.</p>
+        <h1>Edge Device Compression (INT8) &amp; Cryptographic Signing</h1>
+        <p>Symmetric per-channel INT8 weight compression, cloud FP32 vs. edge INT8 parity checks, Ed25519 signing, and boot verification.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="m4TamperBtn" class="btn btn-secondary">Simulate Tamper Demo</button>
         <button id="m4ReverifyBtn" class="btn btn-primary">Re-Verify Boot Signatures</button>
-        <button class="btn btn-secondary" onclick="switchPage('admin')">Open CAIO Admin Portal</button>
+        <button class="btn btn-secondary" onclick="switchPage('admin')">Open Audit Logs &amp; Vet Review</button>
       </div>
     </header>
 
@@ -1778,9 +1968,9 @@ async function renderM4Page() {
               <tr>
                 <td><strong>${a.model_id}</strong></td>
                 <td>${a.precision.toUpperCase()}</td>
-                <td><code>${a.filename}</code></td>
+                <td><code class="copyable-code" data-copy="${escHtml(a.filename || "")}" title="${escHtml(a.filename || "")} (Click to copy)" onclick="copyCodeText(this)">${escHtml(a.filename || "—")}</code></td>
                 <td>${a.size_mb} MB</td>
-                <td><code>${(a.sha256 || "—").slice(0, 16)}...</code></td>
+                <td><code class="copyable-code" data-copy="${escHtml(a.sha256 || "")}" title="${escHtml(a.sha256 || "")} (Click to copy)" onclick="copyCodeText(this)">${(a.sha256 || "—").slice(0, 16)}...</code></td>
                 <td>${a.sig_valid ? "✓" : "✗"}</td>
                 <td>${a.hash_match ? "✓" : "✗"}</td>
                 <td><span class="status-pill ${a.trusted ? "pass" : "fail"}">${a.trusted ? "TRUSTED" : a.error || "UNTRUSTED"}</span></td>
@@ -1903,6 +2093,467 @@ async function renderM4Page() {
     renderSubgroups(sel.value);
     sel.addEventListener("change", () => renderSubgroups(sel.value));
   }
+}
+
+// --- Diagnostic & Clinical Treatment Report Dialog ---
+const reportModalEl = document.getElementById("diagnosticReportModal");
+const reportBodyEl = document.getElementById("diagnosticReportBody");
+const reportSubtitleEl = document.getElementById("reportModalSubtitle");
+
+function closeDiagnosticReportModal() {
+  reportModalEl?.classList.add("hidden");
+}
+
+async function openPdfReport(triggerBtn) {
+  if (!lastPredictionData) return;
+  const origLabel = triggerBtn ? triggerBtn.textContent : "";
+  if (triggerBtn) {
+    triggerBtn.disabled = true;
+    triggerBtn.textContent = "Generating PDF...";
+  }
+  const pdfTab = window.open("", "_blank");
+  if (pdfTab && pdfTab.document) {
+    pdfTab.document.write(
+      "<!doctype html><html><head><title>Generating Clinical PDF Report...</title></head>" +
+        "<body style='font-family:sans-serif;padding:32px;background:#0f172a;color:#e2e8f0;'>" +
+        "<h2>Generating Veterinary AI Clinical Report PDF...</h2>" +
+        "<p>Please wait a moment while images, secret key, and triage results are rendered.</p></body></html>"
+    );
+    pdfTab.document.close();
+  }
+  try {
+    const payload = {
+      ...lastPredictionData,
+      triage: lastTriageResult || lastPredictionData.triage,
+    };
+    const res = await fetch("/api/report/pdf", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const out = await res.json();
+    if (!res.ok || !out.pdf_url) {
+      throw new Error(out.error || "Failed to generate PDF report.");
+    }
+    const targetUrl = `${out.pdf_url}?t=${Date.now()}`;
+    if (pdfTab) {
+      pdfTab.location.href = targetUrl;
+    } else {
+      window.open(targetUrl, "_blank");
+    }
+  } catch (err) {
+    if (pdfTab) pdfTab.close();
+    alert(`PDF Report Error: ${err.message}`);
+  } finally {
+    if (triggerBtn) {
+      triggerBtn.disabled = false;
+      triggerBtn.textContent = origLabel;
+    }
+  }
+}
+
+document.getElementById("openReportBtn")?.addEventListener("click", () => {
+  if (lastPredictionData) openDiagnosticReportModal(lastPredictionData);
+});
+document.getElementById("openPdfQuickBtn")?.addEventListener("click", (e) => {
+  openPdfReport(e.currentTarget);
+});
+document.getElementById("closeReportModalBtn")?.addEventListener("click", closeDiagnosticReportModal);
+document.getElementById("printReportBtn")?.addEventListener("click", (e) => {
+  openPdfReport(e.currentTarget);
+});
+reportModalEl?.addEventListener("click", (e) => {
+  if (e.target === reportModalEl) closeDiagnosticReportModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && reportModalEl && !reportModalEl.classList.contains("hidden")) {
+    closeDiagnosticReportModal();
+  }
+});
+
+window.copyOperationSecretKey = function (keyVal, btnId) {
+  const btn = document.getElementById(btnId);
+  if (navigator.clipboard && keyVal) {
+    navigator.clipboard.writeText(keyVal).then(() => {
+      if (btn) {
+        btn.textContent = "Copied ✓";
+        setTimeout(() => {
+          btn.textContent = "Copy Secret Key";
+        }, 1800);
+      }
+    });
+  }
+};
+
+function getUrgencyClass(urgencyText) {
+  const u = String(urgencyText || "").toUpperCase();
+  if (u.includes("CRITICAL")) return "urgency-critical";
+  if (u.includes("HIGH")) return "urgency-high";
+  if (u.includes("LOW CONFIDENCE")) return "urgency-lowconf";
+  if (u.includes("HEALTHY")) return "urgency-healthy";
+  return "urgency-moderate";
+}
+
+function buildTriageSectionHtml(data, triage) {
+  if (!triage) return "";
+  const urgencyCls = getUrgencyClass(triage.triage_urgency);
+
+  if (triage.low_confidence_warning) {
+    return `
+      <div class="report-section-card">
+        <div class="card-head-row" style="margin-bottom:8px;">
+          <h3 style="margin:0;">4. Veterinary Clinical Triage &amp; Treatment Protocol</h3>
+          <span class="urgency-pill ${urgencyCls}">${escHtml(triage.triage_urgency)}</span>
+        </div>
+        <div class="low-prob-warning-box">
+          <h4>Low Probability Alert (${triage.confidence_pct}% &lt; ${triage.confidence_threshold_pct || 75}% Gate) — Prescription Withheld</h4>
+          <p style="margin:0;font-size:13px;line-height:1.5;">${escHtml(triage.low_confidence_message)}</p>
+        </div>
+        <div class="disclaimer-banner">${escHtml(triage.disclaimer_and_withdrawal || "")}</div>
+      </div>
+    `;
+  }
+
+  if (triage.is_healthy) {
+    return `
+      <div class="report-section-card">
+        <div class="card-head-row" style="margin-bottom:10px;">
+          <h3 style="margin:0;">4. Veterinary Clinical Assessment — ${escHtml(triage.detected_condition)}</h3>
+          <span class="urgency-pill ${urgencyCls}">${escHtml(triage.triage_urgency)}</span>
+        </div>
+        <div class="biosecurity-banner"><strong>Immediate Biosecurity:</strong> ${escHtml(triage.immediate_biosecurity || "")}</div>
+        <div class="report-grid-2">
+          <div class="triage-q-card" style="margin:0;">
+            <div class="triage-q-title">Routine Farmer Care</div>
+            <ul class="protocol-list">${(triage.farmer_first_aid || []).map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>
+          </div>
+          <div class="triage-q-card" style="margin:0;">
+            <div class="triage-q-title">Veterinary Guidance</div>
+            <ul class="protocol-list">${(triage.veterinary_prescription_protocol || []).map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          ${(triage.clinical_rationale || [])
+            .map((r) => `<div class="rationale-card"><strong>${escHtml(r.trigger)}:</strong> ${escHtml(r.why)}</div>`)
+            .join("")}
+        </div>
+        <div class="disclaimer-banner">${escHtml(triage.disclaimer_and_withdrawal || "")}</div>
+      </div>
+    `;
+  }
+
+  if (triage.needs_questionnaire && triage.questionnaire) {
+    const qMeta = triage.questionnaire;
+    const questionsHtml = (qMeta.questions || [])
+      .map(
+        (q) => `
+        <div class="triage-q-card">
+          <div class="triage-q-title">${escHtml(q.title)}</div>
+          <div class="triage-q-prompt">${escHtml(q.prompt)}</div>
+          <div class="triage-opt-group">
+            ${(q.options || [])
+              .map(
+                (opt) => `
+              <label class="triage-opt-label">
+                <input type="radio" name="triage_${escHtml(q.id)}" value="${escHtml(opt.value)}" />
+                <span>${escHtml(opt.label)}</span>
+              </label>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      `
+      )
+      .join("");
+
+    return `
+      <div class="report-section-card">
+        <div class="card-head-row" style="margin-bottom:8px;">
+          <h3 style="margin:0;">4. Clinical Triage Questionnaire — ${escHtml(triage.detected_condition)}</h3>
+          <span class="urgency-pill urgency-moderate">Step 2 · Answer 3 Quick Questions</span>
+        </div>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">
+          <strong>Visual Trigger:</strong> ${escHtml(triage.visual_trigger || "")}
+        </p>
+        <div class="biosecurity-banner">
+          <strong>Immediate Biosecurity While Assessing:</strong> ${escHtml(triage.immediate_biosecurity || "")}
+        </div>
+        ${questionsHtml}
+        <div id="triageFormError" class="error-box hidden" style="margin-top:8px;"></div>
+        <button id="submitTriageBtn" class="btn btn-primary" type="button" onclick="submitReportTriage()" style="margin-top:8px;width:100%;">
+          Generate Suggested Treatment Protocol
+        </button>
+        <div class="disclaimer-banner">${escHtml(triage.disclaimer_and_withdrawal || "")}</div>
+      </div>
+    `;
+  }
+
+  // Evaluated 6-part clinical protocol
+  const ansSummary = Object.entries(triage.answers_submitted || {})
+    .map(([k, v]) => `${k.toUpperCase()}=${v}`)
+    .join(" · ");
+
+  return `
+    <div class="report-section-card">
+      <div class="card-head-row" style="margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;">4. Clinical Triage &amp; Suggested Treatment — ${escHtml(triage.detected_condition)}</h3>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Submitted Answers: <code>${escHtml(ansSummary)}</code></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="urgency-pill ${urgencyCls}">${escHtml(triage.triage_urgency)}</span>
+          <button class="toggle-btn" type="button" onclick="reopenTriageQuestions()">Edit Q&amp;A</button>
+        </div>
+      </div>
+
+      <div class="biosecurity-banner">
+        <strong>Immediate Biosecurity / Isolation Action:</strong> ${escHtml(triage.immediate_biosecurity || "")}
+      </div>
+
+      <div class="report-grid-2">
+        <div class="triage-q-card" style="margin:0;">
+          <div class="triage-q-title">Farmer First-Aid &amp; Supportive Care</div>
+          <ul class="protocol-list">
+            ${(triage.farmer_first_aid || []).map((item) => `<li>${escHtml(item)}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="triage-q-card" style="margin:0;border-color:rgba(249,115,22,0.4);">
+          <div class="triage-q-title" style="color:#f97316;">Veterinary Prescription Protocol (Licensed Vet Required)</div>
+          <ul class="protocol-list">
+            ${(triage.veterinary_prescription_protocol || []).map((item) => `<li>${escHtml(item)}</li>`).join("")}
+          </ul>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <div class="triage-q-title" style="margin-bottom:6px;">Clinical Rationale (&ldquo;Why This Treatment&rdquo;)</div>
+        ${(triage.clinical_rationale || [])
+          .map(
+            (r) => `
+          <div class="rationale-card">
+            <strong>${escHtml(r.trigger)} &rarr; ${escHtml(r.protocol)}:</strong>
+            <span style="color:var(--muted);">${escHtml(r.why)}</span>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+
+      <div class="disclaimer-banner">
+        <strong>${escHtml(triage.disclaimer_and_withdrawal || "")}</strong>
+      </div>
+    </div>
+  `;
+}
+
+window.reopenTriageQuestions = function () {
+  if (!lastPredictionData || !lastTriageResult) return;
+  lastTriageResult = { ...lastTriageResult, needs_questionnaire: true, triage_urgency: "AWAITING TRIAGE Q&A" };
+  const container = document.getElementById("reportTriageContainer");
+  if (container) container.innerHTML = buildTriageSectionHtml(lastPredictionData, lastTriageResult);
+};
+
+window.submitReportTriage = async function () {
+  if (!lastPredictionData || !lastTriageResult?.questionnaire) return;
+  const qList = lastTriageResult.questionnaire.questions || [];
+  const answers = {};
+  for (const q of qList) {
+    const checked = document.querySelector(`input[name="triage_${q.id}"]:checked`);
+    if (!checked) {
+      const errBox = document.getElementById("triageFormError");
+      if (errBox) {
+        errBox.textContent = `Please select an answer for "${q.title}" before generating the treatment protocol.`;
+        errBox.classList.remove("hidden");
+      }
+      return;
+    }
+    answers[q.id] = checked.value;
+  }
+
+  const btn = document.getElementById("submitTriageBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Evaluating Clinical Rules...";
+  }
+
+  try {
+    const res = await fetch("/api/triage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        request_id: lastPredictionData.metadata?.request_id || "",
+        operation_secret_key: lastPredictionData.operation_identity?.operation_secret_key || "",
+        animal_id: lastPredictionData.metadata?.animal_id || "",
+        farm_id: lastPredictionData.metadata?.farm_id || "",
+        predicted_class: lastPredictionData.ensemble?.predicted_class || "",
+        confidence: lastPredictionData.ensemble?.confidence || 0,
+        answers,
+      }),
+    });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error || "Failed to evaluate triage rules.");
+    lastTriageResult = out.triage;
+    lastPredictionData.triage = out.triage;
+    const container = document.getElementById("reportTriageContainer");
+    if (container) container.innerHTML = buildTriageSectionHtml(lastPredictionData, lastTriageResult);
+  } catch (err) {
+    const errBox = document.getElementById("triageFormError");
+    if (errBox) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("hidden");
+    }
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Generate Suggested Treatment Protocol";
+    }
+  }
+};
+
+function openDiagnosticReportModal(data) {
+  if (!reportModalEl || !reportBodyEl) return;
+  const md = data.metadata || {};
+  const ens = data.ensemble || {};
+  const op = data.operation_identity || {};
+  const qual = data.quality || {};
+  const det = data.detection || {};
+  const lin = data.model_lineage || {};
+  const m1 = data.m1 || {};
+  const fp32VsInt8 = data.fp32_vs_int8 || [];
+  const triage = lastTriageResult || data.triage;
+
+  const predLabel = CLASS_LABELS[ens.predicted_class] || ens.predicted_class || "—";
+  const confPct = ((ens.confidence || 0) * 100).toFixed(2);
+  const lowProb = (ens.confidence || 0) < 0.75;
+
+  if (reportSubtitleEl) {
+    reportSubtitleEl.textContent = `Request ${md.request_id || "—"} · Generated ${(md.timestamp_utc || "").replace("T", " ").slice(0, 19)} UTC · Dataset ${lin.models?.[0]?.dataset_version || "v1"}`;
+  }
+
+  let partLabel = "Full Cow";
+  if (det.OnlyCowNoseDetected) partLabel = "Cow Nose / Muzzle";
+  else if (det.OnlyCowFootDetected) partLabel = "Cow Foot / Hoof";
+  else if (det.detected_part) partLabel = "Partial Body Part";
+
+  const extraWarnings = [];
+  if (data.warning) extraWarnings.push(data.warning);
+  if (data.hitl_required) {
+    extraWarnings.push(`HITL Flagged: ${(data.hitl_reasons || []).join(", ")} — Escalated to CAIO Admin Portal.`);
+  }
+  if (m1.verdict && m1.verdict !== "PASS") {
+    extraWarnings.push(`M1 Explainability Verdict: ${m1.verdict_label || m1.verdict} (Animal Focus ${m1.foreground_focus_pct ?? "—"}%)`);
+  }
+
+  const lowProbBannerHtml = lowProb
+    ? `
+      <div class="low-prob-warning-box">
+        <h4>LOW PROBABILITY WARNING (${confPct}% &lt; 75% Confidence Threshold)</h4>
+        <p style="margin:0;font-size:13px;line-height:1.5;">
+          Ensemble probability for <strong>${escHtml(predLabel)}</strong> is below 75%. Result is flagged as uncertain —
+          retake a closer, well-lit image of the affected region and consult a veterinarian directly before acting.
+        </p>
+      </div>
+    `
+    : "";
+
+  const otherWarnHtml = extraWarnings.length
+    ? `<div class="report-alert-box"><strong>Clinical &amp; Pipeline Notices:</strong> ${escHtml(extraWarnings.join(" | "))}</div>`
+    : "";
+
+  const fpEdgeRows = fp32VsInt8.length
+    ? fp32VsInt8
+        .map(
+          (r) => `
+        <tr>
+          <td><strong>${escHtml(r.name)}</strong></td>
+          <td>${escHtml(CLASS_LABELS[r.fp32_pred] || r.fp32_pred)} (${(r.fp32_conf * 100).toFixed(1)}%)</td>
+          <td>${escHtml(CLASS_LABELS[r.int8_pred] || r.int8_pred)} (${(r.int8_conf * 100).toFixed(1)}%)</td>
+          <td><span class="status-pill ${r.match ? "pass" : "warn"}">${r.match ? "Match" : "Diff"}</span></td>
+        </tr>
+      `
+        )
+        .join("")
+    : (data.models || [])
+        .map(
+          (m) => `
+        <tr>
+          <td><strong>${escHtml(m.name)}</strong></td>
+          <td>${escHtml(CLASS_LABELS[m.predicted_class] || m.predicted_class)} (${(m.confidence * 100).toFixed(1)}%)</td>
+          <td>—</td>
+          <td><span class="status-pill pass">FP32</span></td>
+        </tr>
+      `
+        )
+        .join("");
+
+  reportBodyEl.innerHTML = `
+    <div class="secret-key-card">
+      <div class="secret-key-row">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">
+            1. Operation Identity &amp; Cryptographic Secret Key
+          </div>
+          <div class="secret-key-code" id="reportSecretKeyVal">${escHtml(op.operation_secret_key || "N/A")}</div>
+        </div>
+        <button id="copySecretKeyBtn" class="btn btn-secondary" type="button" onclick="copyOperationSecretKey('${escHtml(op.operation_secret_key || "")}','copySecretKeyBtn')">
+          Copy Secret Key
+        </button>
+      </div>
+      <div class="secret-meta-grid">
+        <div><strong>Operation ID:</strong> ${escHtml(md.request_id || "—")}</div>
+        <div><strong>Ed25519 PubKey:</strong> ${escHtml(op.signing_pubkey_fingerprint || lin.pub_key_fingerprint || "—")}</div>
+        <div><strong>Image SHA-256:</strong> ${escHtml(md.image_sha256 || "—")}</div>
+        <div><strong>Animal / Farm:</strong> ${escHtml(md.animal_id || "N/A")} / ${escHtml(md.farm_id || "N/A")}</div>
+        <div><strong>Camera Source:</strong> ${escHtml(md.camera_source || "web_upload")}</div>
+        <div><strong>Boot Trust:</strong> ${data.boot_trusted ? "8/8 Ed25519 ✓" : "Untrusted"}</div>
+        <div><strong>Quality &amp; LLM Gate:</strong> ${qual.quality_pass ? "PASS" : "FAIL"} (Blur ${qual.blur_score ?? "—"}) · ${escHtml(partLabel)}</div>
+        <div><strong>Total Latency:</strong> ${data.total_latency_ms ?? "—"} ms</div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted);word-break:break-all;">
+        <strong>Ed25519 Operation Signature:</strong> <code>${escHtml((op.operation_signature_ed25519 || "—").slice(0, 64))}...</code>
+      </div>
+    </div>
+
+    ${lowProbBannerHtml}
+    ${otherWarnHtml}
+
+    <div class="report-section-card">
+      <h3>2. Diagnostic Summary &amp; Visual Evidence</h3>
+      <div class="report-grid-2" style="align-items:center;">
+        <div>
+          <div style="font-size:12px;color:var(--muted);">Ensemble Prediction (4-Architecture Average)</div>
+          <div style="font-size:24px;font-weight:800;margin:4px 0;">${escHtml(predLabel)}</div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;">
+            <span><strong>Probability:</strong> <span style="color:${lowProb ? "#ef4444" : "#10b981"};font-weight:800;">${confPct}%</span></span>
+            <span><strong>Agreement:</strong> ${escHtml(ens.agreement || "—")} models</span>
+            <span><strong>M1 Focus:</strong> ${m1.foreground_focus_pct ?? "—"}% (${escHtml(m1.verdict || "—")})</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+          ${md.image_url ? `<img src="${md.image_url}" alt="Uploaded cow" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--border);cursor:zoom-in;" onclick="openLightbox('${md.image_url}','Uploaded Image (${escHtml(md.request_id || "")})')" />` : ""}
+          ${m1.images?.gradcam ? `<img src="${m1.images.gradcam}" alt="Grad-CAM" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--accent);cursor:zoom-in;" onclick="openLightbox('${m1.images.gradcam}','Grad-CAM Attention (${m1.foreground_focus_pct ?? ""}% focus)')" />` : ""}
+        </div>
+      </div>
+    </div>
+
+    <div class="report-section-card">
+      <h3>3. Model-by-Model Verification (Full Precision vs. Edge INT8)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Architecture</th><th>Full Precision (FP32)</th><th>Edge Device (INT8)</th><th>Parity</th></tr>
+          </thead>
+          <tbody>${fpEdgeRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="reportTriageContainer">
+      ${buildTriageSectionHtml(data, triage)}
+    </div>
+  `;
+
+  reportModalEl.classList.remove("hidden");
 }
 
 initApp();
