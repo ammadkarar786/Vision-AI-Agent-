@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "densenet121",
+    "precision": "int8",
+    "filename": "densenet121_int8.pt",
+    "sha256": "7302e1eee3b0ce6d6f4a55bbe689d82529fbb076bee52dfd2953622942a82b25",
+    "size_bytes": 7504933,
+    "signed_at_utc": "2026-12-04T18:53:08.211536+00:00"
+  },
+  "signature_b64": "ewAYYil7pzTb3Eo0esPvhEMgFfMUPQPOhk370X6Y3leIEkkB48ZjiO/aWFYQ63OiQGvbaefodcTHQt6k69GDCQ=="
+}

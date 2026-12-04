@@ -1,0 +1,60 @@
+{
+  "val_dir": "D:\\Professor\\Thesis\\Model(Done Intially)\\dataset\\val",
+  "num_samples": 214,
+  "classes": [
+    "foot_mouth",
+    "healthy",
+    "lumpy_skin",
+    "mastitis"
+  ],
+  "models": [
+    {
+      "model": "efficientnet_v2_s",
+      "optimal_T_raw": 1.6189,
+      "applied_T": 1.619,
+      "top1_acc": 0.9019,
+      "top2_acc": 0.972,
+      "top3_acc": 1.0,
+      "nll_before": 0.4162,
+      "nll_after": 0.3479,
+      "ece_before": 0.0866,
+      "ece_after": 0.0632
+    },
+    {
+      "model": "convnext_tiny",
+      "optimal_T_raw": 1.0442,
+      "applied_T": 1.044,
+      "top1_acc": 0.8925,
+      "top2_acc": 0.9766,
+      "top3_acc": 0.9953,
+      "nll_before": 0.3251,
+      "nll_after": 0.3246,
+      "ece_before": 0.0569,
+      "ece_after": 0.049
+    },
+    {
+      "model": "densenet121",
+      "optimal_T_raw": 1.2301,
+      "applied_T": 1.23,
+      "top1_acc": 0.8785,
+      "top2_acc": 0.972,
+      "top3_acc": 1.0,
+      "nll_before": 0.4036,
+      "nll_after": 0.3926,
+      "ece_before": 0.05,
+      "ece_after": 0.0398
+    },
+    {
+      "model": "resnet18",
+      "optimal_T_raw": 1.5678,
+      "applied_T": 1.568,
+      "top1_acc": 0.8364,
+      "top2_acc": 0.9673,
+      "top3_acc": 1.0,
+      "nll_before": 0.5365,
+      "nll_after": 0.4793,
+      "ece_before": 0.0843,
+      "ece_after": 0.0618
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "convnext_tiny",
+    "precision": "fp32",
+    "filename": "convnext_tiny_cow_disease_model.pth",
+    "sha256": "f44f0aec773a4c540ad6ecc6c50f715dd7834f36605aec7401726bcf8de9fafe",
+    "size_bytes": 111364339,
+    "signed_at_utc": "2026-12-04T18:52:37.978159+00:00"
+  },
+  "signature_b64": "zxCon7bZNwgByhnQUBDr10DeHYsvIx825hJpwPSJ+Anp3Xs3ABykw+4gRmEF7O3j7xhwAQSgVTWHW6J2o0nCBg=="
+}

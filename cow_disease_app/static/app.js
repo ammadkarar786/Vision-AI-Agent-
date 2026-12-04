@@ -13,9 +13,12 @@ const CLASS_COLORS = {
 };
 
 let modelsData = [];
+let calibrationReport = null;
 let selectedImageDataUrl = null;
 let predictChartInstance = null;
 let compareChartInstance = null;
+let compareCalChartInstance = null;
+let m4SizeChartInstance = null;
 let evalChartInstance = null;
 let lastPredictionData = null;
 
@@ -44,6 +47,7 @@ function applyTheme(theme) {
   if (activeEval) renderModelEvalPage(activeEval.dataset.model);
   if (document.getElementById("page-admin")?.classList.contains("active")) renderAdminPortal();
   if (document.getElementById("page-governance")?.classList.contains("active")) renderGovernancePage();
+  if (document.getElementById("page-m4")?.classList.contains("active")) renderM4Page();
 }
 
 document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
@@ -68,6 +72,7 @@ function switchPage(pageId, modelId = null) {
     if (btn) btn.classList.add("active");
     if (pageId === "admin") renderAdminPortal();
     if (pageId === "governance") renderGovernancePage();
+    if (pageId === "m4") renderM4Page();
   }
 }
 
@@ -80,6 +85,7 @@ async function initApp() {
   const res = await fetch("/api/models");
   const data = await res.json();
   modelsData = data.models || [];
+  calibrationReport = data.calibration_report || null;
 
   const navList = document.getElementById("modelNavList");
   navList.innerHTML = "";
@@ -115,6 +121,7 @@ const predictWarning = document.getElementById("predictWarning");
 const qualityBadge = document.getElementById("qualityBadge");
 const detectionBadge = document.getElementById("detectionBadge");
 const metadataBadge = document.getElementById("metadataBadge");
+const lineageBadge = document.getElementById("lineageBadge");
 let selectedFilename = "uploaded_image";
 
 function handleFile(file) {
@@ -133,6 +140,7 @@ function handleFile(file) {
     qualityBadge.classList.add("hidden");
     detectionBadge.classList.add("hidden");
     metadataBadge.classList.add("hidden");
+    lineageBadge.classList.add("hidden");
   };
   reader.readAsDataURL(file);
 }
@@ -166,6 +174,7 @@ clearBtn.addEventListener("click", () => {
   qualityBadge.classList.add("hidden");
   detectionBadge.classList.add("hidden");
   metadataBadge.classList.add("hidden");
+  lineageBadge.classList.add("hidden");
 });
 
 testBtn.addEventListener("click", async () => {
@@ -178,6 +187,7 @@ testBtn.addEventListener("click", async () => {
   qualityBadge.classList.add("hidden");
   detectionBadge.classList.add("hidden");
   metadataBadge.classList.add("hidden");
+  lineageBadge.classList.add("hidden");
 
   try {
     const userMeta = {
@@ -186,10 +196,11 @@ testBtn.addEventListener("click", async () => {
       farm_id: document.getElementById("metaFarmId").value.trim(),
       camera_source: document.getElementById("metaCamera").value.trim(),
     };
+    const simulateTamper = Boolean(document.getElementById("simulateTamperToggle")?.checked);
     const res = await fetch("/api/predict", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: selectedImageDataUrl, metadata: userMeta }),
+      body: JSON.stringify({ image: selectedImageDataUrl, metadata: userMeta, simulate_tamper: simulateTamper }),
     });
     const data = await res.json();
     if (data.quality) {
@@ -208,10 +219,23 @@ testBtn.addEventListener("click", async () => {
       metadataBadge.textContent = `Metadata Attached: ${parts.join(" | ")}`;
       metadataBadge.classList.remove("hidden");
     }
+    if (data.model_lineage) {
+      const lin = data.model_lineage;
+      const cnt = (lin.models || []).length;
+      lineageBadge.textContent = `Model Lineage Stamped: Ed25519 PubKey ${lin.pub_key_fingerprint || "—"} | ${cnt} FP32 + ${cnt} INT8 SHA-256 hashes logged`;
+      lineageBadge.classList.remove("hidden");
+    }
     if (!res.ok) {
       document.getElementById("consensusEmpty").classList.remove("hidden");
       document.getElementById("consensusBody").classList.add("hidden");
       document.getElementById("resultsSection").classList.add("hidden");
+      if (data.security_block && data.tamper_demo) {
+        const casesTxt = (data.tamper_demo.cases || [])
+          .map((c) => `${c.case}: ${c.trusted ? "TRUSTED" : "BLOCKED"} (${c.error})`)
+          .join(" | ");
+        predictWarning.textContent = `Tamper Audit Details (${data.tamper_demo.filename}): ${casesTxt}`;
+        predictWarning.classList.remove("hidden");
+      }
       throw new Error(data.error || "Prediction failed");
     }
     if (data.detection) {
@@ -364,6 +388,60 @@ function renderPredictionResults(data) {
     </tbody>
   `;
 
+  // Live FP32 vs. Signed INT8 Edge Comparison
+  const liveEdgeCard = document.getElementById("liveEdgeCard");
+  const edgeRows = data.fp32_vs_int8 || [];
+  if (liveEdgeCard && edgeRows.length) {
+    liveEdgeCard.classList.remove("hidden");
+    const badge = document.getElementById("liveSignedBadge");
+    badge.className = `status-pill ${data.boot_trusted ? "pass" : "fail"}`;
+    badge.textContent = data.boot_trusted ? "Signed Weights Verified (Ed25519 ✓)" : "Untrusted Weights";
+
+    const ensMatch = data.int8_ensemble && data.int8_ensemble.predicted_class === ensemble.predicted_class;
+    const ensRow = data.int8_ensemble
+      ? `
+        <tr style="border-top:2px solid var(--border);background:rgba(16,185,129,0.06);">
+          <td><strong>4-Model Ensemble</strong></td>
+          <td><strong>${CLASS_LABELS[ensemble.predicted_class] || ensemble.predicted_class}</strong> (${(ensemble.confidence * 100).toFixed(2)}%)</td>
+          <td>—</td>
+          <td><strong>${CLASS_LABELS[data.int8_ensemble.predicted_class] || data.int8_ensemble.predicted_class}</strong> (${(data.int8_ensemble.confidence * 100).toFixed(2)}%)</td>
+          <td>—</td>
+          <td>—</td>
+          <td><span class="status-pill ${ensMatch ? "pass" : "warn"}">${ensMatch ? "✓ Match" : "≠ Diff"}</span></td>
+        </tr>
+      `
+      : "";
+
+    document.getElementById("liveEdgeCompareTable").innerHTML = `
+      <thead>
+        <tr>
+          <th>Model</th><th>FP32 Prediction</th><th>FP32 ms</th>
+          <th>INT8 Edge Prediction</th><th>INT8 ms</th><th>Max Prob &Delta;</th><th>Agreement</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${edgeRows
+          .map(
+            (r) => `
+          <tr>
+            <td><strong>${r.name}</strong></td>
+            <td>${CLASS_LABELS[r.fp32_pred] || r.fp32_pred} (${(r.fp32_conf * 100).toFixed(2)}%)</td>
+            <td>${r.fp32_ms}</td>
+            <td>${CLASS_LABELS[r.int8_pred] || r.int8_pred} (${(r.int8_conf * 100).toFixed(2)}%)</td>
+            <td>${r.int8_ms}</td>
+            <td>${(r.max_prob_diff * 100).toFixed(2)}%</td>
+            <td><span class="status-pill ${r.match ? "pass" : "warn"}">${r.match ? "✓ Match" : "≠ Diff"}</span></td>
+          </tr>
+        `
+          )
+          .join("")}
+        ${ensRow}
+      </tbody>
+    `;
+  } else if (liveEdgeCard) {
+    liveEdgeCard.classList.add("hidden");
+  }
+
   // Live M1 Explainability & Shortcut Card
   const liveM1Card = document.getElementById("liveM1Card");
   if (data.m1 && liveM1Card) {
@@ -463,6 +541,77 @@ function renderComparePage() {
       },
     },
   });
+
+  // Fitted Temperature Scaling & Top-K Calibration Table
+  const calRows = calibrationReport?.models || [];
+  const calTable = document.getElementById("compareCalTable");
+  if (calTable) {
+    if (!calRows.length) {
+      calTable.innerHTML = `<tbody><tr><td style="color:var(--muted)">No calibration_report.json available.</td></tr></tbody>`;
+    } else {
+      calTable.innerHTML = `
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Optimal T*</th>
+            <th>Top-1 Acc</th>
+            <th>Top-2 Acc</th>
+            <th>Top-3 Acc</th>
+            <th>Log Loss (Before &rarr; After)</th>
+            <th>ECE (Before &rarr; After)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${calRows
+            .map((r) => {
+              const meta = modelsData.find((m) => m.id === r.model);
+              const displayName = meta ? meta.name : r.model;
+              return `
+                <tr>
+                  <td><button class="toggle-btn" onclick="switchPage('model-eval','${r.model}')">${displayName}</button></td>
+                  <td><strong>${Number(r.applied_T).toFixed(3)}</strong></td>
+                  <td>${Number(r.top1_acc).toFixed(4)}</td>
+                  <td>${Number(r.top2_acc).toFixed(4)}</td>
+                  <td>${Number(r.top3_acc).toFixed(4)}</td>
+                  <td>${Number(r.nll_before).toFixed(4)} &rarr; <strong class="cell-best">${Number(r.nll_after).toFixed(4)}</strong></td>
+                  <td>${Number(r.ece_before).toFixed(4)} &rarr; <strong class="cell-best">${Number(r.ece_after).toFixed(4)}</strong></td>
+                </tr>
+              `;
+            })
+            .join("")}
+        </tbody>
+      `;
+    }
+  }
+
+  // Calibration Impact Chart: Log Loss & ECE (Before vs After)
+  const calCanvas = document.getElementById("compareCalChart");
+  if (calCanvas && calRows.length) {
+    const calCtx = calCanvas.getContext("2d");
+    if (compareCalChartInstance) compareCalChartInstance.destroy();
+    const labels = calRows.map((r) => modelsData.find((m) => m.id === r.model)?.name || r.model);
+    compareCalChartInstance = new Chart(calCtx, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          { label: "Log Loss Before", data: calRows.map((r) => r.nll_before), backgroundColor: "#f97316", borderRadius: 5 },
+          { label: "Log Loss After", data: calRows.map((r) => r.nll_after), backgroundColor: "#10b981", borderRadius: 5 },
+          { label: "ECE Before", data: calRows.map((r) => r.ece_before), backgroundColor: "#a855f7", borderRadius: 5 },
+          { label: "ECE After", data: calRows.map((r) => r.ece_after), backgroundColor: "#38bdf8", borderRadius: 5 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: ct.text } } },
+        scales: {
+          x: { ticks: { color: ct.tick }, grid: { color: ct.grid } },
+          y: { min: 0, ticks: { color: ct.tick }, grid: { color: ct.grid } },
+        },
+      },
+    });
+  }
 }
 
 // --- Individual Model Evaluation Page ---
@@ -768,6 +917,8 @@ async function renderAdminPortal() {
   const data = await res.json();
   const s = data.summary || {};
   const registry = data.registry || [];
+  const lineage = data.lineage || {};
+  const lineageModels = lineage.models || [];
   const logs = data.logs || [];
 
   container.innerHTML = `
@@ -784,11 +935,13 @@ async function renderAdminPortal() {
       <div class="kpi-card"><div class="kpi-label">Passed All Gates</div><div class="kpi-value" style="color:#6ee7b7">${s.passed ?? 0}</div></div>
       <div class="kpi-card"><div class="kpi-label">Quality Rejected</div><div class="kpi-value" style="color:#fca5a5">${s.rejected_quality ?? 0}</div></div>
       <div class="kpi-card"><div class="kpi-label">No-Cow Rejected</div><div class="kpi-value" style="color:#fca5a5">${s.rejected_no_cow ?? 0}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Security Blocked</div><div class="kpi-value" style="color:#ef4444">${s.blocked_tamper ?? 0}</div></div>
       <div class="kpi-card"><div class="kpi-label">Warnings Issued</div><div class="kpi-value" style="color:#fde68a">${s.warnings_count ?? 0}</div></div>
       <div class="kpi-card"><div class="kpi-label">Pending HITL Review</div><div class="kpi-value" style="color:#f59e0b">${s.pending_review ?? 0}</div></div>
       <div class="kpi-card"><div class="kpi-label">CAIO Reviewed</div><div class="kpi-value" style="color:#38bdf8">${s.reviewed_count ?? 0}</div></div>
       <div class="kpi-card"><div class="kpi-label">Avg Latency</div><div class="kpi-value">${s.avg_latency_ms ?? 0} ms</div></div>
       <div class="kpi-card"><div class="kpi-label">DVC Verified Models</div><div class="kpi-value">${s.dvc_verified_count ?? 0}/${s.active_models ?? 4}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Boot Signed (M4)</div><div class="kpi-value" style="color:#10b981">${s.boot_signed_trusted ?? 0}/${s.boot_signed_total ?? 8}</div></div>
     </div>
 
     <div class="eval-two-col">
@@ -829,7 +982,7 @@ async function renderAdminPortal() {
         <table class="data-table">
           <thead>
             <tr>
-              <th>Model</th><th>DVC Status</th><th>Size</th><th>MD5 Checksum</th>
+              <th>Model</th><th>DVC Status</th><th>Boot Signature (Ed25519)</th><th>Size</th><th>MD5 Checksum</th>
               <th>Top-1 Acc</th><th>Log Loss</th><th>Temp (T)</th><th>DVC Pointer</th>
             </tr>
           </thead>
@@ -840,6 +993,10 @@ async function renderAdminPortal() {
               <tr>
                 <td><strong>${m.name}</strong></td>
                 <td><span class="status-pill ${m.dvc_verified ? "pass" : "fail"}">${m.dvc_verified ? "DVC Verified" : "Unverified"}</span></td>
+                <td>
+                  <span class="status-pill ${m.fp32_signed_verified ? "pass" : "fail"}">FP32 ${m.fp32_signed_verified ? "✓" : "✗"}</span>
+                  <span class="status-pill ${m.int8_signed_verified ? "pass" : "fail"}">INT8 ${m.int8_signed_verified ? "✓" : "✗"}</span>
+                </td>
                 <td>${m.size_mb} MB</td>
                 <td><code>${(m.md5 || "").slice(0, 12)}...</code></td>
                 <td>${m.top1_accuracy != null ? m.top1_accuracy.toFixed(4) : "—"}</td>
@@ -853,6 +1010,56 @@ async function renderAdminPortal() {
           </tbody>
         </table>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head-row">
+        <h3>Model Lineage &amp; Provenance Chain (Dataset &rarr; Backbone &rarr; FP32 &rarr; Calibration &rarr; INT8 &rarr; Ed25519)</h3>
+        <button class="toggle-btn" id="toggleLineageJsonBtn">View Full Lineage JSON</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model</th><th>Dataset &amp; Training</th><th>FP32 Checkpoint (DVC + SHA-256)</th>
+              <th>Calibration (T*)</th><th>INT8 Edge Derivative (Parent Link)</th><th>Trust</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${lineageModels
+              .map((lm) => {
+                const tr = lm.training || {};
+                const fp = lm.fp32_artifact || {};
+                const cal = lm.calibration || {};
+                const i8 = lm.int8_edge_artifact || {};
+                return `
+                  <tr>
+                    <td><strong>${lm.name}</strong><br/><span style="font-size:11.5px;color:var(--muted)">${tr.architecture || ""}</span></td>
+                    <td style="font-size:12px;">
+                      <code>${lm.dataset?.name || ""}</code> (${lm.dataset?.train_samples}/${lm.dataset?.val_samples})<br/>
+                      <span style="color:var(--muted)">${tr.generated || ""} · ${tr.hyperparameters || ""}</span>
+                    </td>
+                    <td style="font-size:12px;">
+                      DVC MD5: <code>${(fp.dvc_md5 || "—").slice(0, 12)}</code><br/>
+                      SHA-256: <code>${(fp.sha256 || "—").slice(0, 12)}</code> (${fp.size_mb} MB)
+                    </td>
+                    <td style="font-size:12px;">
+                      <strong>T = ${cal.active_temperature ?? "—"}</strong><br/>
+                      ECE: ${cal.ece_before ?? "—"} &rarr; ${cal.ece_after ?? "—"}
+                    </td>
+                    <td style="font-size:12px;">
+                      Parent: <code>${(i8.parent_fp32_sha256 || "—").slice(0, 12)}</code><br/>
+                      INT8 SHA: <code>${(i8.sha256 || "—").slice(0, 12)}</code> (-${i8.size_reduction_pct ?? 0}%)
+                    </td>
+                    <td><span class="status-pill ${fp.signed_trusted && i8.signed_trusted ? "pass" : "fail"}">${fp.signed_trusted && i8.signed_trusted ? "Ed25519 ✓" : "Untrusted"}</span></td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+      <pre id="lineageJsonBox" class="raw-md hidden" style="margin-top:12px;"></pre>
     </div>
 
     <div class="card">
@@ -961,6 +1168,12 @@ async function renderAdminPortal() {
   };
   renderAuditTable();
   document.getElementById("auditFilterInput").addEventListener("input", (e) => renderAuditTable(e.target.value));
+
+  const linBox = document.getElementById("lineageJsonBox");
+  if (linBox) linBox.textContent = JSON.stringify(lineage, null, 2);
+  document.getElementById("toggleLineageJsonBtn")?.addEventListener("click", () => {
+    linBox?.classList.toggle("hidden");
+  });
 
   // HITL Queue
   const passedLogs = logs.filter((r) => r.status === "PASSED");
@@ -1440,6 +1653,256 @@ function renderM1Result(out) {
         .join("")}
     </tbody>
   `;
+}
+
+// --- Edge Quantization & Signed Models (M4) ---
+async function renderM4Page() {
+  const container = document.getElementById("m4Content");
+  container.innerHTML = `<div class="empty-state">Loading M4 Edge Quantization &amp; Boot Signature Status...</div>`;
+
+  const res = await fetch("/api/m4/status");
+  const data = await res.json();
+  const boot = data.boot_verification || {};
+  const report = data.report || {};
+  const m4Models = report.models || [];
+  const artifacts = boot.artifacts || [];
+
+  const totalFp32 = m4Models.reduce((a, b) => a + (b.fp32_mb || 0), 0);
+  const totalInt8 = m4Models.reduce((a, b) => a + (b.int8_mb || 0), 0);
+  const totalSavedPct = totalFp32 > 0 ? ((1 - totalInt8 / totalFp32) * 100).toFixed(1) : "0.0";
+  const avgAccDelta = m4Models.length
+    ? (m4Models.reduce((a, b) => a + (b.acc_delta || 0), 0) / m4Models.length).toFixed(4)
+    : "0.0000";
+  const passCount = m4Models.filter((m) => m.verdict === "PASS").length;
+
+  container.innerHTML = `
+    <header class="page-header">
+      <div>
+        <h1>M4 · Edge Quantization &amp; Signed Models</h1>
+        <p>Symmetric per-channel INT8 weight compression, FP32 vs. INT8 per-subgroup validation, Ed25519 weight signing, and boot verification.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="m4TamperBtn" class="btn btn-secondary">Simulate Tamper Demo</button>
+        <button id="m4ReverifyBtn" class="btn btn-primary">Re-Verify Boot Signatures</button>
+        <button class="btn btn-secondary" onclick="switchPage('admin')">Open CAIO Admin Portal</button>
+      </div>
+    </header>
+
+    <div id="m4BootBanner" class="${boot.all_trusted ? "detection-badge" : "error-box"}" style="margin-bottom:16px;">
+      Boot Signature Check (${(boot.verified_at_utc || "").replace("T", " ").slice(0, 19)} UTC):
+      <strong>${boot.trusted_count ?? 0}/${boot.total_count ?? 0}</strong> artifacts verified trusted via Ed25519 public key
+      (<code>${boot.pub_key_fingerprint || "—"}</code>).
+    </div>
+
+    <div id="m4TamperResult" class="card hidden"></div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Boot Signatures Trusted</div><div class="kpi-value" style="color:${boot.all_trusted ? "#10b981" : "#ef4444"}">${boot.trusted_count ?? 0}/${boot.total_count ?? 0}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Public Key Fingerprint</div><div class="kpi-value" style="font-size:15px;font-family:monospace;">${boot.pub_key_fingerprint || "—"}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total FP32 &rarr; INT8</div><div class="kpi-value" style="font-size:18px;">${totalFp32.toFixed(1)} &rarr; ${totalInt8.toFixed(1)} MB</div></div>
+      <div class="kpi-card"><div class="kpi-label">Size Saved</div><div class="kpi-value" style="color:#10b981">-${totalSavedPct}%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg INT8 Acc Delta</div><div class="kpi-value">${Number(avgAccDelta) >= 0 ? "+" : ""}${avgAccDelta}</div></div>
+      <div class="kpi-card"><div class="kpi-label">M4 Gate Passed</div><div class="kpi-value" style="color:#10b981">${passCount}/${m4Models.length}</div></div>
+    </div>
+
+    <div class="card">
+      <h3>1. FP32 vs. INT8 Compression &amp; Boot Trust Status</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model</th><th>FP32 &rarr; INT8 Size</th><th>Saved</th>
+              <th>FP32 Acc &rarr; INT8 Acc</th><th>Delta</th><th>Agreement</th>
+              <th>Max Prob Diff</th><th>FP32 Sig</th><th>INT8 Sig</th><th>Gate</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${m4Models
+              .map((m) => {
+                const fp32Sig = artifacts.find((a) => a.model_id === m.model_id && a.precision === "fp32");
+                const int8Sig = artifacts.find((a) => a.model_id === m.model_id && a.precision === "int8");
+                return `
+                  <tr>
+                    <td><strong>${m.name}</strong></td>
+                    <td>${m.fp32_mb} MB &rarr; <strong>${m.int8_mb} MB</strong></td>
+                    <td class="cell-best">-${m.size_reduction_pct}% (${m.compression_ratio}x)</td>
+                    <td>${m.fp32_acc.toFixed(4)} &rarr; <strong>${m.int8_acc.toFixed(4)}</strong></td>
+                    <td>${m.acc_delta >= 0 ? "+" : ""}${m.acc_delta.toFixed(4)}</td>
+                    <td>${m.prediction_agreement_pct}%</td>
+                    <td>${m.max_prob_diff.toFixed(4)}</td>
+                    <td><span class="status-pill ${fp32Sig?.trusted ? "pass" : "fail"}">${fp32Sig?.trusted ? "Trusted" : "Untrusted"}</span></td>
+                    <td><span class="status-pill ${int8Sig?.trusted ? "pass" : "fail"}">${int8Sig?.trusted ? "Trusted" : "Untrusted"}</span></td>
+                    <td><span class="status-pill ${m.verdict === "PASS" ? "pass" : "warn"}">${m.verdict}</span></td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="eval-two-col">
+      <div class="card chart-card">
+        <h3>2. Model Footprint Compression (FP32 vs. INT8 MB)</h3>
+        <div class="chart-wrap"><canvas id="m4SizeChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <h3>3. FP32 vs. INT8 Per-Subgroup Comparison</h3>
+          <select id="m4SubgroupSelect" class="filter-input" style="min-width:170px;">
+            ${m4Models.map((m) => `<option value="${m.model_id}">${m.name}</option>`).join("")}
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table id="m4SubgroupTable" class="data-table"></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4. Ed25519 Signed Weight Manifests (Boot Verification Log)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Model</th><th>Precision</th><th>Weight Filename</th><th>Size</th>
+              <th>SHA-256</th><th>Signature Valid</th><th>Hash Match</th><th>Boot Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${artifacts
+              .map(
+                (a) => `
+              <tr>
+                <td><strong>${a.model_id}</strong></td>
+                <td>${a.precision.toUpperCase()}</td>
+                <td><code>${a.filename}</code></td>
+                <td>${a.size_mb} MB</td>
+                <td><code>${(a.sha256 || "—").slice(0, 16)}...</code></td>
+                <td>${a.sig_valid ? "✓" : "✗"}</td>
+                <td>${a.hash_match ? "✓" : "✗"}</td>
+                <td><span class="status-pill ${a.trusted ? "pass" : "fail"}">${a.trusted ? "TRUSTED" : a.error || "UNTRUSTED"}</span></td>
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("m4ReverifyBtn").addEventListener("click", async () => {
+    await fetch("/api/m4/verify", { method: "POST" });
+    renderM4Page();
+  });
+
+  document.getElementById("m4TamperBtn").addEventListener("click", async () => {
+    const btn = document.getElementById("m4TamperBtn");
+    btn.disabled = true;
+    btn.textContent = "Running Tamper Simulation...";
+    try {
+      const r = await fetch("/api/m4/tamper-demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model_id: "resnet18", precision: "int8" }),
+      });
+      const sim = await r.json();
+      const box = document.getElementById("m4TamperResult");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <div class="card-head-row">
+          <h3>Tamper Detection Simulation (${sim.filename} — Safe In-Memory/Temp Copy)</h3>
+          <span class="status-pill pass">Real Model Files Untouched</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Test Scenario</th><th>Signature Valid</th><th>SHA-256 Match</th><th>Boot Status</th><th>Result / Error</th></tr>
+            </thead>
+            <tbody>
+              ${(sim.cases || [])
+                .map(
+                  (c) => `
+                <tr>
+                  <td><strong>${c.case}</strong></td>
+                  <td>${c.sig_valid ? "✓ true" : "✗ false"}</td>
+                  <td>${c.hash_match ? "✓ true" : "✗ false"}</td>
+                  <td><span class="status-pill ${c.trusted ? "pass" : "fail"}">${c.trusted ? "TRUSTED" : "BLOCKED"}</span></td>
+                  <td style="color:${c.trusted ? "var(--accent)" : "#fca5a5"}">${c.error}</td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Simulate Tamper Demo";
+    }
+  });
+
+  const ct = getChartTheme();
+  const sizeCtx = document.getElementById("m4SizeChart").getContext("2d");
+  if (m4SizeChartInstance) m4SizeChartInstance.destroy();
+  m4SizeChartInstance = new Chart(sizeCtx, {
+    type: "bar",
+    data: {
+      labels: m4Models.map((m) => m.name),
+      datasets: [
+        { label: "FP32 (MB)", data: m4Models.map((m) => m.fp32_mb), backgroundColor: "#6366f1", borderRadius: 6 },
+        { label: "INT8 Edge (MB)", data: m4Models.map((m) => m.int8_mb), backgroundColor: "#10b981", borderRadius: 6 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: ct.text } } },
+      scales: {
+        x: { ticks: { color: ct.tick }, grid: { color: ct.grid } },
+        y: { min: 0, ticks: { color: ct.tick, callback: (v) => v + " MB" }, grid: { color: ct.grid } },
+      },
+    },
+  });
+
+  const renderSubgroups = (mid) => {
+    const mod = m4Models.find((x) => x.model_id === mid) || m4Models[0];
+    if (!mod) return;
+    document.getElementById("m4SubgroupTable").innerHTML = `
+      <thead>
+        <tr>
+          <th>Subgroup (Class)</th><th>Support</th>
+          <th>FP32 Recall &rarr; INT8</th><th>Recall &Delta;</th>
+          <th>FP32 F1 &rarr; INT8</th><th>F1 &Delta;</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${(mod.subgroups || [])
+          .map(
+            (sg) => `
+          <tr>
+            <td><strong>${CLASS_LABELS[sg.class] || sg.class}</strong></td>
+            <td>${sg.support}</td>
+            <td>${sg.fp32_recall.toFixed(4)} &rarr; <strong>${sg.int8_recall.toFixed(4)}</strong></td>
+            <td>${sg.recall_delta >= 0 ? "+" : ""}${sg.recall_delta.toFixed(4)}</td>
+            <td>${sg.fp32_f1.toFixed(4)} &rarr; <strong>${sg.int8_f1.toFixed(4)}</strong></td>
+            <td>${sg.f1_delta >= 0 ? "+" : ""}${sg.f1_delta.toFixed(4)}</td>
+          </tr>
+        `
+          )
+          .join("")}
+      </tbody>
+    `;
+  };
+  const sel = document.getElementById("m4SubgroupSelect");
+  if (sel && m4Models.length) {
+    renderSubgroups(sel.value);
+    sel.addEventListener("change", () => renderSubgroups(sel.value));
+  }
 }
 
 initApp();

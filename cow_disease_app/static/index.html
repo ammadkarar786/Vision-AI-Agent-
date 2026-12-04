@@ -36,6 +36,10 @@
           <span class="nav-dot" style="background:#a855f7"></span>
           Model Governance (M1)
         </button>
+        <button class="nav-item" data-page="m4">
+          <span class="nav-dot" style="background:#14b8a6"></span>
+          Edge &amp; Signing (M4)
+        </button>
       </nav>
 
       <nav class="nav-group">
@@ -87,6 +91,11 @@
               <input id="metaCamera" class="filter-input" type="text" placeholder="Camera Source (optional)" />
             </div>
 
+            <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--muted);cursor:pointer;">
+              <input type="checkbox" id="simulateTamperToggle" />
+              Simulate Tampered Model (Test Boot Security Block)
+            </label>
+
             <div class="upload-actions">
               <button id="clearBtn" class="btn btn-secondary" disabled>Clear</button>
               <button id="testBtn" class="btn btn-primary" disabled>
@@ -99,6 +108,7 @@
             <div id="qualityBadge" class="quality-badge hidden"></div>
             <div id="detectionBadge" class="detection-badge hidden"></div>
             <div id="metadataBadge" class="meta-badge hidden"></div>
+            <div id="lineageBadge" class="meta-badge hidden"></div>
           </div>
 
           <div class="card consensus-card">
@@ -148,6 +158,16 @@
             </div>
           </div>
 
+          <div id="liveEdgeCard" class="card hidden">
+            <div class="card-head-row">
+              <h3>3b. Live FP32 vs. Signed INT8 Edge Comparison</h3>
+              <span id="liveSignedBadge" class="status-pill pass">Signed Weights Verified (Ed25519 ✓)</span>
+            </div>
+            <div class="table-wrap">
+              <table id="liveEdgeCompareTable" class="data-table"></table>
+            </div>
+          </div>
+
           <div id="liveM1Card" class="card hidden">
             <div class="card-head-row">
               <h3>4. M1 Explainability &amp; Shortcut Audit (Auto-Run · EfficientNetV2-S)</h3>
@@ -175,6 +195,22 @@
           </div>
         </div>
 
+        <div class="card">
+          <h3>Fitted Temperature Scaling &amp; Top-K Calibration Results (214 Validation Images)</h3>
+          <div class="table-wrap">
+            <table id="compareCalTable" class="data-table"></table>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head-row">
+            <h3>Calibration Impact: Log Loss &amp; ECE (Before vs. After)</h3>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="compareCalChart"></canvas>
+          </div>
+        </div>
+
         <div class="card chart-card">
           <div class="card-head-row">
             <h3>Interactive Benchmark Chart</h3>
@@ -198,6 +234,11 @@
       <!-- PAGE 5: MODEL GOVERNANCE (M1) -->
       <section id="page-governance" class="page">
         <div id="governanceContent"></div>
+      </section>
+
+      <!-- PAGE 6: EDGE QUANTIZATION & SIGNED MODELS (M4) -->
+      <section id="page-m4" class="page">
+        <div id="m4Content"></div>
       </section>
     </main>
   </div>

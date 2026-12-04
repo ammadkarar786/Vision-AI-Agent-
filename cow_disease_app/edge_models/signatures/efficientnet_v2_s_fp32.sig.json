@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "efficientnet_v2_s",
+    "precision": "fp32",
+    "filename": "efficientnet_v2_s_cow_disease_model.pth",
+    "sha256": "9a9f4ca690e3a2b965dbedb20b7a515c07edff60f5c872cb41a02e11783e76db",
+    "size_bytes": 81652179,
+    "signed_at_utc": "2026-12-04T18:52:08.113579+00:00"
+  },
+  "signature_b64": "AegqHzFomzlQms+ZBGIhEezNRgb58NotyLBRRwOCraVOjJMmumjWVebRhjWpa2HVr9LNShl6v2+ew9OEGUuaCA=="
+}

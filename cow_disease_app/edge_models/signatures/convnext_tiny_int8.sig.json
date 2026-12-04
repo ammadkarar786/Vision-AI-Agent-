@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "convnext_tiny",
+    "precision": "int8",
+    "filename": "convnext_tiny_int8.pt",
+    "sha256": "8539f3ba4d8a15e3c00477ec85315caa24ba43317a33d81b0d7a1785d65a2657",
+    "size_bytes": 28056220,
+    "signed_at_utc": "2026-12-04T18:52:38.020734+00:00"
+  },
+  "signature_b64": "50edpiC7DBxCPWps7cpezEuWmfl/+jVpCxsWBZt7OPhUnwf2XSLnv/dZWUr+tn2/Tz1ywoQ0U9tzN1J34tugBA=="
+}

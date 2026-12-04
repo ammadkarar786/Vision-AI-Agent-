@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "densenet121",
+    "precision": "fp32",
+    "filename": "densenet121_cow_disease_model.pth",
+    "sha256": "662f176f2541512461cae9f994c284419ee29f12e54f8c591637ce0e31d085e3",
+    "size_bytes": 28453263,
+    "signed_at_utc": "2026-12-04T18:53:08.191013+00:00"
+  },
+  "signature_b64": "Mg991iVx5UwYDHzk88KAj8WpSNOn//GuR9xZ3IfXKbPVz67WtIkIx4MfkNIKR7A01OIq7zndC1emgV7ZYVSSCw=="
+}

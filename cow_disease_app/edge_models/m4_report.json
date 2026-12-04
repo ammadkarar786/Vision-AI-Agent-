@@ -1,0 +1,262 @@
+{
+  "generated_at_utc": "2026-12-04T18:53:26.414243+00:00",
+  "val_dir": "D:\\Professor\\Thesis\\Model(Done Intially)\\dataset\\val",
+  "num_samples": 214,
+  "classes": [
+    "foot_mouth",
+    "healthy",
+    "lumpy_skin",
+    "mastitis"
+  ],
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "models": [
+    {
+      "model_id": "efficientnet_v2_s",
+      "name": "EfficientNetV2-S",
+      "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+      "fp32_mb": 77.87,
+      "int8_mb": 20.22,
+      "size_reduction_pct": 74.0,
+      "compression_ratio": 3.85,
+      "fp32_acc": 0.9019,
+      "int8_acc": 0.8972,
+      "acc_delta": -0.0047,
+      "prediction_agreement_pct": 99.53,
+      "mean_prob_diff": 0.003043,
+      "max_prob_diff": 0.1376,
+      "fp32_eval_sec": 14.44,
+      "int8_eval_sec": 13.82,
+      "verdict": "PASS",
+      "fp32_sha256": "9a9f4ca690e3a2b9",
+      "int8_sha256": "19b951cbbc12bfad",
+      "subgroups": [
+        {
+          "class": "foot_mouth",
+          "support": 32,
+          "fp32_recall": 0.7812,
+          "int8_recall": 0.7812,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.8772,
+          "int8_f1": 0.8772,
+          "f1_delta": 0.0
+        },
+        {
+          "class": "healthy",
+          "support": 70,
+          "fp32_recall": 0.9286,
+          "int8_recall": 0.9143,
+          "recall_delta": -0.0143,
+          "fp32_f1": 0.8904,
+          "int8_f1": 0.8828,
+          "f1_delta": -0.0076
+        },
+        {
+          "class": "lumpy_skin",
+          "support": 65,
+          "fp32_recall": 0.8923,
+          "int8_recall": 0.8923,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.8992,
+          "int8_f1": 0.8923,
+          "f1_delta": -0.0069
+        },
+        {
+          "class": "mastitis",
+          "support": 47,
+          "fp32_recall": 0.9574,
+          "int8_recall": 0.9574,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.9375,
+          "int8_f1": 0.9375,
+          "f1_delta": 0.0
+        }
+      ]
+    },
+    {
+      "model_id": "convnext_tiny",
+      "name": "ConvNeXt-Tiny",
+      "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+      "fp32_mb": 106.21,
+      "int8_mb": 26.76,
+      "size_reduction_pct": 74.8,
+      "compression_ratio": 3.97,
+      "fp32_acc": 0.8925,
+      "int8_acc": 0.8925,
+      "acc_delta": 0.0,
+      "prediction_agreement_pct": 100.0,
+      "mean_prob_diff": 0.000993,
+      "max_prob_diff": 0.0178,
+      "fp32_eval_sec": 14.58,
+      "int8_eval_sec": 13.8,
+      "verdict": "PASS",
+      "fp32_sha256": "f44f0aec773a4c54",
+      "int8_sha256": "8539f3ba4d8a15e3",
+      "subgroups": [
+        {
+          "class": "foot_mouth",
+          "support": 32,
+          "fp32_recall": 0.875,
+          "int8_recall": 0.875,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.918,
+          "int8_f1": 0.918,
+          "f1_delta": 0.0
+        },
+        {
+          "class": "healthy",
+          "support": 70,
+          "fp32_recall": 0.9429,
+          "int8_recall": 0.9429,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.8684,
+          "int8_f1": 0.8684,
+          "f1_delta": 0.0
+        },
+        {
+          "class": "lumpy_skin",
+          "support": 65,
+          "fp32_recall": 0.8154,
+          "int8_recall": 0.8154,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.876,
+          "int8_f1": 0.876,
+          "f1_delta": 0.0
+        },
+        {
+          "class": "mastitis",
+          "support": 47,
+          "fp32_recall": 0.9362,
+          "int8_recall": 0.9362,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.9362,
+          "int8_f1": 0.9362,
+          "f1_delta": 0.0
+        }
+      ]
+    },
+    {
+      "model_id": "densenet121",
+      "name": "DenseNet-121",
+      "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+      "fp32_mb": 27.14,
+      "int8_mb": 7.16,
+      "size_reduction_pct": 73.6,
+      "compression_ratio": 3.79,
+      "fp32_acc": 0.8785,
+      "int8_acc": 0.8785,
+      "acc_delta": 0.0,
+      "prediction_agreement_pct": 99.07,
+      "mean_prob_diff": 0.002019,
+      "max_prob_diff": 0.0276,
+      "fp32_eval_sec": 14.7,
+      "int8_eval_sec": 14.84,
+      "verdict": "PASS",
+      "fp32_sha256": "662f176f25415124",
+      "int8_sha256": "7302e1eee3b0ce6d",
+      "subgroups": [
+        {
+          "class": "foot_mouth",
+          "support": 32,
+          "fp32_recall": 0.8438,
+          "int8_recall": 0.8438,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.871,
+          "int8_f1": 0.8852,
+          "f1_delta": 0.0142
+        },
+        {
+          "class": "healthy",
+          "support": 70,
+          "fp32_recall": 0.8286,
+          "int8_recall": 0.8143,
+          "recall_delta": -0.0143,
+          "fp32_f1": 0.8593,
+          "int8_f1": 0.8507,
+          "f1_delta": -0.0086
+        },
+        {
+          "class": "lumpy_skin",
+          "support": 65,
+          "fp32_recall": 0.8923,
+          "int8_recall": 0.9077,
+          "recall_delta": 0.0154,
+          "fp32_f1": 0.8788,
+          "int8_f1": 0.8806,
+          "f1_delta": 0.0018
+        },
+        {
+          "class": "mastitis",
+          "support": 47,
+          "fp32_recall": 0.9574,
+          "int8_recall": 0.9574,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.9091,
+          "int8_f1": 0.9091,
+          "f1_delta": 0.0
+        }
+      ]
+    },
+    {
+      "model_id": "resnet18",
+      "name": "ResNet-18",
+      "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+      "fp32_mb": 42.72,
+      "int8_mb": 10.74,
+      "size_reduction_pct": 74.9,
+      "compression_ratio": 3.98,
+      "fp32_acc": 0.8364,
+      "int8_acc": 0.8364,
+      "acc_delta": 0.0,
+      "prediction_agreement_pct": 100.0,
+      "mean_prob_diff": 0.00221,
+      "max_prob_diff": 0.0482,
+      "fp32_eval_sec": 8.75,
+      "int8_eval_sec": 8.24,
+      "verdict": "PASS",
+      "fp32_sha256": "8bd37545e9f7086b",
+      "int8_sha256": "127afb6203f6e36f",
+      "subgroups": [
+        {
+          "class": "foot_mouth",
+          "support": 32,
+          "fp32_recall": 0.6875,
+          "int8_recall": 0.6875,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.7586,
+          "int8_f1": 0.7586,
+          "f1_delta": 0.0
+        },
+        {
+          "class": "healthy",
+          "support": 70,
+          "fp32_recall": 0.9429,
+          "int8_recall": 0.9429,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.8462,
+          "int8_f1": 0.8462,
+          "f1_delta": 0.0
+        },
+        {
+          "class": "lumpy_skin",
+          "support": 65,
+          "fp32_recall": 0.8154,
+          "int8_recall": 0.8154,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.8548,
+          "int8_f1": 0.8548,
+          "f1_delta": 0.0
+        },
+        {
+          "class": "mastitis",
+          "support": 47,
+          "fp32_recall": 0.8085,
+          "int8_recall": 0.8085,
+          "recall_delta": 0.0,
+          "fp32_f1": 0.8444,
+          "int8_f1": 0.8444,
+          "f1_delta": 0.0
+        }
+      ]
+    }
+  ]
+}

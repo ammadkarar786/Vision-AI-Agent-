@@ -19,8 +19,17 @@ from calibration import (
     save_calibration_config,
 )
 from dvc_manager import init_dvc_tracking, verify_dvc_models
+from edge_m4 import (
+    EDGE_DIR,
+    M4_REPORT_PATH,
+    _build_model_from_state,
+    dequantize_state_dict_int8,
+    simulate_tamper_demo,
+    verify_all_signatures_at_boot,
+)
 from eval_parser import parse_evaluation_report
 from explainability import read_m1_audit_records, run_m1_audit, save_m1_audit_record
+from lineage import build_inference_lineage_stamp, build_model_lineage
 from llm_detector import detect_cow_with_llm
 from metadata_logger import (
     UPLOADS_DIR,
@@ -165,98 +174,54 @@ for cfg in MODEL_CONFIGS:
     })
     print(f"  [OK] {cfg['name']} loaded ({cfg['checkpoint'].name})")
 
+BOOT_SIGNATURE_STATUS: dict[str, Any] = verify_all_signatures_at_boot(MODEL_CONFIGS)
+print(
+    f"[BOOT VERIFY] Trusted weights: {BOOT_SIGNATURE_STATUS['trusted_count']}/"
+    f"{BOOT_SIGNATURE_STATUS['total_count']} (all_trusted={BOOT_SIGNATURE_STATUS['all_trusted']})"
+)
 
-def predict_all_models(
-    image_bytes: bytes,
-    mime_type: str = "image/jpeg",
-    user_meta: dict[str, Any] | None = None,
-) -> tuple[int, dict[str, Any]]:
-    """Stage 1: D1 quality & calibration -> Stage 2: Vision LLM -> Stage 3: Calibrated 4-model inference."""
-    t_start = time.perf_counter()
-    metadata = extract_image_metadata(image_bytes, mime_type=mime_type, user_meta=user_meta)
-    quality = check_image_quality(image_bytes)
-    img_cal = check_image_calibration(image_bytes)
-
-    if not quality["quality_pass"]:
-        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
-        log_inference_event({
-            "request_id": metadata["request_id"],
-            "timestamp_utc": metadata["timestamp_utc"],
-            "status": "REJECTED_QUALITY",
-            "metadata": metadata,
-            "quality": quality,
-            "image_calibration": img_cal,
-            "detection": None,
-            "ensemble": None,
-            "total_latency_ms": total_ms,
-        })
-        return 400, {
-            "error": f"error: Image quality check failed ({quality['rejection_reason']}).",
-            "metadata": metadata,
-            "quality": quality,
-            "image_calibration": img_cal,
+LOADED_INT8_MODELS: dict[str, dict[str, Any]] = {}
+for cfg in MODEL_CONFIGS:
+    mid = cfg["id"]
+    edge_path = EDGE_DIR / f"{mid}_int8.pt"
+    if edge_path.is_file():
+        edge_ckpt = torch.load(edge_path, map_location="cpu", weights_only=False)
+        deq_sd = dequantize_state_dict_int8(edge_ckpt["model_state_int8"])
+        edge_cls = edge_ckpt.get("classes", CLASSES)
+        edge_model = _build_model_from_state(mid, deq_sd, len(edge_cls))
+        LOADED_INT8_MODELS[mid] = {
+            "model": edge_model,
+            "classes": edge_cls,
+            "name": cfg["name"],
+            "color": cfg["color"],
         }
+        print(f"  [OK] {cfg['name']} INT8 edge loaded ({edge_path.name})")
 
-    detection = detect_cow_with_llm(image_bytes, mime_type=mime_type)
+MODEL_LINEAGE: dict[str, Any] = build_model_lineage(
+    MODEL_CONFIGS,
+    EVAL_CACHE,
+    verify_dvc_models(MODEL_CONFIGS),
+    BOOT_SIGNATURE_STATUS,
+    CALIBRATION_TEMPS,
+)
+print(f"[LINEAGE] Built provenance chain for {len(MODEL_LINEAGE['models'])} models")
 
-    if not detection["has_cow"]:
-        reason = detection.get("reason", "").strip()
-        msg = "error: No cow detected in the image."
-        if reason:
-            msg = f"{msg} ({reason})"
-        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
-        log_inference_event({
-            "request_id": metadata["request_id"],
-            "timestamp_utc": metadata["timestamp_utc"],
-            "status": "REJECTED_NO_COW",
-            "metadata": metadata,
-            "quality": quality,
-            "image_calibration": img_cal,
-            "detection": detection,
-            "ensemble": None,
-            "total_latency_ms": total_ms,
-        })
-        return 400, {
-            "error": msg,
-            "metadata": metadata,
-            "quality": quality,
-            "image_calibration": img_cal,
-            "detection": detection,
-        }
 
-    warnings: list[str] = []
-    if not img_cal["calibrated"]:
-        warnings.append(f"Image calibration notice: {img_cal['status']}.")
-    if detection["OnlyCowNoseDetected"]:
-        warnings.append("Partial view detected: Only cow nose/muzzle is visible.")
-    elif detection["OnlyCowFootDetected"]:
-        warnings.append("Partial view detected: Only cow foot/hoof is visible.")
-    elif detection["detected_part"]:
-        warnings.append("Partial view detected: Only a cow body part is visible (not full body).")
-
-    if detection.get("has_person"):
-        warnings.append(
-            "Warning: A person was detected alongside the cow. Human presence may affect classification accuracy."
-        )
-
-    warning = " ".join(warnings) if warnings else None
-
-    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    tensor = TRANSFORM(img).unsqueeze(0)
-
-    results = []
+def _run_model_suite(
+    model_map: dict[str, dict[str, Any]],
+    tensor: torch.Tensor,
+) -> tuple[list[dict[str, Any]], dict[str, Any], int]:
+    """Run all 4 models in model_map under torch.no_grad() and compute ensemble."""
+    results: list[dict[str, Any]] = []
     ensemble_probs = {c: 0.0 for c in CLASSES}
-
     with torch.no_grad():
         for cfg in MODEL_CONFIGS:
             mid = cfg["id"]
-            entry = LOADED_MODELS[mid]
-            model = entry["model"]
+            entry = model_map[mid]
             classes = entry["classes"]
             temp = CALIBRATION_TEMPS.get(mid, 1.0)
-
             t0 = time.perf_counter()
-            logits = model(tensor)
+            logits = entry["model"](tensor)
             raw_probs, cal_probs, entropy = apply_temperature_scaling(logits, temp)
             elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
 
@@ -283,14 +248,173 @@ def predict_all_models(
     ensemble_avg = {cls: round(val / n_models, 6) for cls, val in ensemble_probs.items()}
     ens_top = max(ensemble_avg.items(), key=lambda kv: kv[1])
     agreement = sum(1 for r in results if r["predicted_class"] == ens_top[0])
-    total_ms = round((time.perf_counter() - t_start) * 1000, 1)
-
     ensemble_obj = {
         "predicted_class": ens_top[0],
         "confidence": ens_top[1],
         "agreement": f"{agreement}/{n_models}",
         "probabilities": ensemble_avg,
     }
+    return results, ensemble_obj, agreement
+
+
+def predict_all_models(
+    image_bytes: bytes,
+    mime_type: str = "image/jpeg",
+    user_meta: dict[str, Any] | None = None,
+    simulate_tamper: bool = False,
+) -> tuple[int, dict[str, Any]]:
+    """Stage 0: Boot/Tamper Guard -> Stage 1: D1 quality -> Stage 2: LLM -> Stage 3: FP32 + INT8."""
+    t_start = time.perf_counter()
+    metadata = extract_image_metadata(image_bytes, mime_type=mime_type, user_meta=user_meta)
+    lineage_stamp = build_inference_lineage_stamp(MODEL_LINEAGE, CALIBRATION_TEMPS)
+
+    if simulate_tamper:
+        tamper_info = simulate_tamper_demo("resnet18", "int8")
+        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        log_inference_event({
+            "request_id": metadata["request_id"],
+            "timestamp_utc": metadata["timestamp_utc"],
+            "status": "BLOCKED_TAMPERED_MODEL",
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+            "tamper_demo": tamper_info,
+            "quality": None,
+            "detection": None,
+            "ensemble": None,
+            "total_latency_ms": total_ms,
+        })
+        return 403, {
+            "error": "SECURITY BLOCK: Tampered model weights detected — SHA-256 or byte-size mismatch (weights modified). Inference aborted.",
+            "security_block": True,
+            "tamper_demo": tamper_info,
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+        }
+
+    if not BOOT_SIGNATURE_STATUS.get("all_trusted"):
+        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        log_inference_event({
+            "request_id": metadata["request_id"],
+            "timestamp_utc": metadata["timestamp_utc"],
+            "status": "BLOCKED_UNTRUSTED_BOOT",
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+            "quality": None,
+            "detection": None,
+            "ensemble": None,
+            "total_latency_ms": total_ms,
+        })
+        return 403, {
+            "error": "SECURITY BLOCK: Boot signature verification failed — untrusted weights cannot execute.",
+            "security_block": True,
+            "boot_verification": BOOT_SIGNATURE_STATUS,
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+        }
+
+    quality = check_image_quality(image_bytes)
+    img_cal = check_image_calibration(image_bytes)
+
+    if not quality["quality_pass"]:
+        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        log_inference_event({
+            "request_id": metadata["request_id"],
+            "timestamp_utc": metadata["timestamp_utc"],
+            "status": "REJECTED_QUALITY",
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+            "quality": quality,
+            "image_calibration": img_cal,
+            "detection": None,
+            "ensemble": None,
+            "total_latency_ms": total_ms,
+        })
+        return 400, {
+            "error": f"error: Image quality check failed ({quality['rejection_reason']}).",
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+            "quality": quality,
+            "image_calibration": img_cal,
+        }
+
+    detection = detect_cow_with_llm(image_bytes, mime_type=mime_type)
+
+    if not detection["has_cow"]:
+        reason = detection.get("reason", "").strip()
+        msg = "error: No cow detected in the image."
+        if reason:
+            msg = f"{msg} ({reason})"
+        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        log_inference_event({
+            "request_id": metadata["request_id"],
+            "timestamp_utc": metadata["timestamp_utc"],
+            "status": "REJECTED_NO_COW",
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+            "quality": quality,
+            "image_calibration": img_cal,
+            "detection": detection,
+            "ensemble": None,
+            "total_latency_ms": total_ms,
+        })
+        return 400, {
+            "error": msg,
+            "metadata": metadata,
+            "model_lineage": lineage_stamp,
+            "quality": quality,
+            "image_calibration": img_cal,
+            "detection": detection,
+        }
+
+    warnings: list[str] = []
+    if not img_cal["calibrated"]:
+        warnings.append(f"Image calibration notice: {img_cal['status']}.")
+    if detection["OnlyCowNoseDetected"]:
+        warnings.append("Partial view detected: Only cow nose/muzzle is visible.")
+    elif detection["OnlyCowFootDetected"]:
+        warnings.append("Partial view detected: Only cow foot/hoof is visible.")
+    elif detection["detected_part"]:
+        warnings.append("Partial view detected: Only a cow body part is visible (not full body).")
+
+    if detection.get("has_person"):
+        warnings.append(
+            "Warning: A person was detected alongside the cow. Human presence may affect classification accuracy."
+        )
+
+    warning = " ".join(warnings) if warnings else None
+
+    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    tensor = TRANSFORM(img).unsqueeze(0)
+
+    n_models = len(MODEL_CONFIGS)
+    results, ensemble_obj, agreement = _run_model_suite(LOADED_MODELS, tensor)
+    ens_top = (ensemble_obj["predicted_class"], ensemble_obj["confidence"])
+
+    int8_results, int8_ensemble, _ = (
+        _run_model_suite(LOADED_INT8_MODELS, tensor)
+        if len(LOADED_INT8_MODELS) == n_models
+        else ([], None, 0)
+    )
+    fp32_vs_int8: list[dict[str, Any]] = []
+    for r_fp32, r_int8 in zip(results, int8_results):
+        max_pdiff = round(
+            max(abs(r_fp32["probabilities"][c] - r_int8["probabilities"][c]) for c in CLASSES),
+            6,
+        )
+        fp32_vs_int8.append({
+            "id": r_fp32["id"],
+            "name": r_fp32["name"],
+            "fp32_pred": r_fp32["predicted_class"],
+            "fp32_conf": r_fp32["confidence"],
+            "fp32_ms": r_fp32["inference_ms"],
+            "int8_pred": r_int8["predicted_class"],
+            "int8_conf": r_int8["confidence"],
+            "int8_ms": r_int8["inference_ms"],
+            "match": r_fp32["predicted_class"] == r_int8["predicted_class"],
+            "max_prob_diff": max_pdiff,
+        })
+
+    total_ms = round((time.perf_counter() - t_start) * 1000, 1)
 
     # Auto-run M1 Explainability & Background-Masking Shortcut Audit on lead model
     lead_id = "efficientnet_v2_s"
@@ -358,6 +482,8 @@ def predict_all_models(
         "timestamp_utc": metadata["timestamp_utc"],
         "status": "PASSED",
         "metadata": metadata,
+        "model_lineage": lineage_stamp,
+        "boot_trusted": True,
         "quality": quality,
         "image_calibration": img_cal,
         "detection": detection,
@@ -369,13 +495,17 @@ def predict_all_models(
             {"name": r["name"], "predicted_class": r["predicted_class"], "confidence": r["confidence"]}
             for r in results
         ],
+        "fp32_vs_int8": fp32_vs_int8,
         "ensemble": ensemble_obj,
+        "int8_ensemble": int8_ensemble,
         "total_latency_ms": total_ms,
     })
 
     return 200, {
         "classes": CLASSES,
         "metadata": metadata,
+        "model_lineage": lineage_stamp,
+        "boot_trusted": True,
         "quality": quality,
         "image_calibration": img_cal,
         "detection": detection,
@@ -384,7 +514,10 @@ def predict_all_models(
         "hitl_reasons": hitl_reasons,
         "m1": {**m1_result, **saved_urls},
         "models": results,
+        "int8_models": int8_results,
+        "fp32_vs_int8": fp32_vs_int8,
         "ensemble": ensemble_obj,
+        "int8_ensemble": int8_ensemble,
         "total_latency_ms": total_ms,
     }
 
@@ -427,7 +560,14 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             self._send_file(target)
         elif path == "/api/models":
-            self._send_json(200, {"classes": CLASSES, "models": EVAL_CACHE})
+            cal_report_path = APP_DIR / "calibration_report.json"
+            cal_report = None
+            if cal_report_path.is_file():
+                try:
+                    cal_report = json.loads(cal_report_path.read_text(encoding="utf-8"))
+                except Exception:
+                    cal_report = None
+            self._send_json(200, {"classes": CLASSES, "models": EVAL_CACHE, "calibration_report": cal_report})
         elif path == "/api/m1/status":
             records = read_m1_audit_records(limit=100)
             total = len(records)
@@ -477,6 +617,7 @@ class AppHandler(BaseHTTPRequestHandler):
             passed = sum(1 for r in logs if r.get("status") == "PASSED")
             rej_quality = sum(1 for r in logs if r.get("status") == "REJECTED_QUALITY")
             rej_cow = sum(1 for r in logs if r.get("status") == "REJECTED_NO_COW")
+            blocked_tamper = sum(1 for r in logs if (r.get("status") or "").startswith("BLOCKED_"))
             warnings_count = sum(1 for r in logs if r.get("warning"))
             pending_review = sum(
                 1 for r in logs
@@ -493,6 +634,8 @@ class AppHandler(BaseHTTPRequestHandler):
             for ev in EVAL_CACHE:
                 mid = ev["id"]
                 dvc_info = next((d for d in dvc_models if d["id"] == mid), {})
+                fp32_art = next((a for a in BOOT_SIGNATURE_STATUS["artifacts"] if a["model_id"] == mid and a["precision"] == "fp32"), {})
+                int8_art = next((a for a in BOOT_SIGNATURE_STATUS["artifacts"] if a["model_id"] == mid and a["precision"] == "int8"), {})
                 registry.append({
                     "id": mid,
                     "name": ev["name"],
@@ -503,6 +646,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     "temperature": CALIBRATION_TEMPS.get(mid, 1.0),
                     "dvc_tracked": dvc_info.get("tracked", False),
                     "dvc_verified": dvc_info.get("verified", False),
+                    "fp32_signed_verified": bool(fp32_art.get("trusted")),
+                    "int8_signed_verified": bool(int8_art.get("trusted")),
                     "size_mb": dvc_info.get("size_mb", 0),
                     "md5": dvc_info.get("md5", ""),
                     "dvc_file": dvc_info.get("dvc_file"),
@@ -513,17 +658,34 @@ class AppHandler(BaseHTTPRequestHandler):
                     "passed": passed,
                     "rejected_quality": rej_quality,
                     "rejected_no_cow": rej_cow,
+                    "blocked_tamper": blocked_tamper,
                     "warnings_count": warnings_count,
                     "pending_review": pending_review,
                     "reviewed_count": reviewed_count,
                     "avg_latency_ms": avg_latency,
                     "active_models": len(LOADED_MODELS),
                     "dvc_verified_count": sum(1 for d in dvc_models if d["verified"]),
+                    "boot_signed_trusted": BOOT_SIGNATURE_STATUS["trusted_count"],
+                    "boot_signed_total": BOOT_SIGNATURE_STATUS["total_count"],
                 },
                 "calibration": CALIBRATION_TEMPS,
                 "registry": registry,
+                "lineage": build_model_lineage(MODEL_CONFIGS, EVAL_CACHE, dvc_models, BOOT_SIGNATURE_STATUS, CALIBRATION_TEMPS),
                 "logs": logs,
             })
+        elif path == "/api/lineage":
+            lineage = build_model_lineage(
+                MODEL_CONFIGS, EVAL_CACHE, verify_dvc_models(MODEL_CONFIGS), BOOT_SIGNATURE_STATUS, CALIBRATION_TEMPS
+            )
+            self._send_json(200, lineage)
+        elif path == "/api/m4/status":
+            m4_report = None
+            if M4_REPORT_PATH.is_file():
+                try:
+                    m4_report = json.loads(M4_REPORT_PATH.read_text(encoding="utf-8"))
+                except Exception:
+                    m4_report = None
+            self._send_json(200, {"boot_verification": BOOT_SIGNATURE_STATUS, "report": m4_report})
         elif path.startswith("/logs/uploads/"):
             fname = path[len("/logs/uploads/"):]
             uploads_root = UPLOADS_DIR.resolve()
@@ -553,6 +715,24 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?", 1)[0]
+        if path == "/api/m4/verify":
+            global BOOT_SIGNATURE_STATUS
+            BOOT_SIGNATURE_STATUS = verify_all_signatures_at_boot(MODEL_CONFIGS)
+            self._send_json(200, {"status": "ok", "boot_verification": BOOT_SIGNATURE_STATUS})
+            return
+        if path == "/api/m4/tamper-demo":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                data = json.loads(raw.decode("utf-8"))
+                res = simulate_tamper_demo(
+                    model_id=data.get("model_id", "resnet18"),
+                    precision=data.get("precision", "int8"),
+                )
+                self._send_json(200, res)
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
         if path == "/api/admin/calibration":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -653,7 +833,13 @@ class AppHandler(BaseHTTPRequestHandler):
                     mime_type = "image/webp"
             image_bytes = base64.b64decode(img_b64)
             user_meta = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
-            status_code, payload = predict_all_models(image_bytes, mime_type=mime_type, user_meta=user_meta)
+            simulate_tamper = bool(data.get("simulate_tamper", False))
+            status_code, payload = predict_all_models(
+                image_bytes,
+                mime_type=mime_type,
+                user_meta=user_meta,
+                simulate_tamper=simulate_tamper,
+            )
             self._send_json(status_code, payload)
         except Exception as exc:
             self._send_json(400, {"error": str(exc)})

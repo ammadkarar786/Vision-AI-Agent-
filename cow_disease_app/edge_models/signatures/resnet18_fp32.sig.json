@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "resnet18",
+    "precision": "fp32",
+    "filename": "cow_disease_model(Resnet-18).pth",
+    "sha256": "8bd37545e9f7086b4e33ebd7114920dff7348f026f0d11bc27cfecb86e9d41c6",
+    "size_bytes": 44794955,
+    "signed_at_utc": "2026-12-04T18:53:25.915680+00:00"
+  },
+  "signature_b64": "x3A3ZgVt/3mne48oNyNaOHAXHDIhgOd6f/EZIHfQ52mmW244Sug69WzOF6N/UH4nvE36/TAffCZGPMkAj6OvBA=="
+}

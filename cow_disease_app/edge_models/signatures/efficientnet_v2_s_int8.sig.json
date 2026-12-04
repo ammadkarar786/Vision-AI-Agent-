@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "efficientnet_v2_s",
+    "precision": "int8",
+    "filename": "efficientnet_v2_s_int8.pt",
+    "sha256": "19b951cbbc12bfad30b11f05e728e8034646dfc8ec4d6150e1b430873075ac49",
+    "size_bytes": 21204734,
+    "signed_at_utc": "2026-12-04T18:52:08.161169+00:00"
+  },
+  "signature_b64": "YVHKM2LTJFR4pQ3fQM4Rb68zcP4z3SVXiBY/y9thMopkZCrueKxBY75Jt5okFBiId7ZsZp/GGhFii0hz/uEtAg=="
+}

@@ -1,0 +1,13 @@
+{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "resnet18",
+    "precision": "int8",
+    "filename": "resnet18_int8.pt",
+    "sha256": "127afb6203f6e36f8b9cb59843767f674dedb8a0efe1f05e0aa5d0d43ff26d0b",
+    "size_bytes": 11260639,
+    "signed_at_utc": "2026-12-04T18:53:25.944499+00:00"
+  },
+  "signature_b64": "VRwPhdHABFNPHLjnAGdjjaYIh1ziJO/0vsTsONlGhxRPzcYF0O6XEOYNiLwNaq2JEAwY+VyZkiCZVKAj+qYeDA=="
+}

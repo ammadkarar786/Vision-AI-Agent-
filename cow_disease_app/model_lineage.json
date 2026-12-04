@@ -1,0 +1,247 @@
+{
+  "generated_at_utc": "2026-12-04T19:52:47.163770+00:00",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "boot_all_trusted": true,
+  "models": [
+    {
+      "model_id": "efficientnet_v2_s",
+      "name": "EfficientNetV2-S",
+      "subtitle": "Compound-Scaled CNN (Best Overall Accuracy)",
+      "dataset": {
+        "name": "ammad786/cow-disease-dataset",
+        "train_samples": 850,
+        "val_samples": 214,
+        "classes": [
+          "foot_mouth",
+          "healthy",
+          "lumpy_skin",
+          "mastitis"
+        ],
+        "local_val_dir": "D:\\Professor\\Thesis\\Model(Done Intially)\\dataset\\val"
+      },
+      "training": {
+        "generated": "2026-11-26 14:57:46",
+        "architecture": "EfficientNetV2-S (`torchvision.models.efficientnet_v2_s`, ImageNet pretrained)",
+        "hyperparameters": "Image Size=224x224, Batch Size=32, Epochs=10, LR=0.0003, Optimizer=AdamW(wd=0.01), Scheduler=StepLR(step=4, gamma=0.1)",
+        "training_time": "1.9 min | **Best Validation Accuracy:** 0.9019",
+        "top1_accuracy": 0.9019,
+        "log_loss": 0.4162,
+        "report_path": "efficientnet_v2_s_results\\efficientnet_v2_s_evaluation_report.md"
+      },
+      "fp32_artifact": {
+        "path": "efficientnet_v2_s_results\\efficientnet_v2_s_cow_disease_model.pth",
+        "size_mb": 77.87,
+        "dvc_file": "efficientnet_v2_s_results\\efficientnet_v2_s_cow_disease_model.pth.dvc",
+        "dvc_md5": "6a87361aded2fcafbea90c7607b5b8e1",
+        "dvc_verified": true,
+        "sha256": "9a9f4ca690e3a2b965dbedb20b7a515c07edff60f5c872cb41a02e11783e76db",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:52:08.113579+00:00"
+      },
+      "calibration": {
+        "active_temperature": 1.619,
+        "fitted_temperature": 1.619,
+        "nll_before": 0.4162,
+        "nll_after": 0.3479,
+        "ece_before": 0.0866,
+        "ece_after": 0.0632,
+        "top2_acc": 0.972,
+        "top3_acc": 1.0
+      },
+      "int8_edge_artifact": {
+        "parent_fp32_sha256": "9a9f4ca690e3a2b965dbedb20b7a515c07edff60f5c872cb41a02e11783e76db",
+        "path": "cow_disease_app/edge_models/efficientnet_v2_s_int8.pt",
+        "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+        "size_mb": 20.22,
+        "size_reduction_pct": 74.0,
+        "int8_acc": 0.8972,
+        "acc_delta": -0.0047,
+        "agreement_pct": 99.53,
+        "sha256": "19b951cbbc12bfad30b11f05e728e8034646dfc8ec4d6150e1b430873075ac49",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:52:08.161169+00:00",
+        "gate_verdict": "PASS"
+      }
+    },
+    {
+      "model_id": "convnext_tiny",
+      "name": "ConvNeXt-Tiny",
+      "subtitle": "Modernized ConvNet (Highest ROC-AUC)",
+      "dataset": {
+        "name": "ammad786/cow-disease-dataset",
+        "train_samples": 850,
+        "val_samples": 214,
+        "classes": [
+          "foot_mouth",
+          "healthy",
+          "lumpy_skin",
+          "mastitis"
+        ],
+        "local_val_dir": "D:\\Professor\\Thesis\\Model(Done Intially)\\dataset\\val"
+      },
+      "training": {
+        "generated": "2026-11-26 14:25:31",
+        "architecture": "ConvNeXt-Tiny (`torchvision.models.convnext_tiny`, ImageNet pretrained)",
+        "hyperparameters": "Image Size=224x224, Batch Size=32, Epochs=10, LR=0.0001, Optimizer=AdamW(wd=0.01), Scheduler=StepLR(step=4, gamma=0.1)",
+        "training_time": "14.5 min | **Best Validation Accuracy:** 0.8925",
+        "top1_accuracy": 0.8925,
+        "log_loss": 0.3251,
+        "report_path": "convnext_tiny_results\\convnext_tiny_evaluation_report.md"
+      },
+      "fp32_artifact": {
+        "path": "convnext_tiny_results\\convnext_tiny_cow_disease_model.pth",
+        "size_mb": 106.21,
+        "dvc_file": "convnext_tiny_results\\convnext_tiny_cow_disease_model.pth.dvc",
+        "dvc_md5": "bf5441df5b1b9afcf013f2982683090b",
+        "dvc_verified": true,
+        "sha256": "f44f0aec773a4c540ad6ecc6c50f715dd7834f36605aec7401726bcf8de9fafe",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:52:37.978159+00:00"
+      },
+      "calibration": {
+        "active_temperature": 1.044,
+        "fitted_temperature": 1.044,
+        "nll_before": 0.3251,
+        "nll_after": 0.3246,
+        "ece_before": 0.0569,
+        "ece_after": 0.049,
+        "top2_acc": 0.9766,
+        "top3_acc": 0.9953
+      },
+      "int8_edge_artifact": {
+        "parent_fp32_sha256": "f44f0aec773a4c540ad6ecc6c50f715dd7834f36605aec7401726bcf8de9fafe",
+        "path": "cow_disease_app/edge_models/convnext_tiny_int8.pt",
+        "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+        "size_mb": 26.76,
+        "size_reduction_pct": 74.8,
+        "int8_acc": 0.8925,
+        "acc_delta": 0.0,
+        "agreement_pct": 100.0,
+        "sha256": "8539f3ba4d8a15e3c00477ec85315caa24ba43317a33d81b0d7a1785d65a2657",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:52:38.020734+00:00",
+        "gate_verdict": "PASS"
+      }
+    },
+    {
+      "model_id": "densenet121",
+      "name": "DenseNet-121",
+      "subtitle": "Densely Connected Convolutional Network",
+      "dataset": {
+        "name": "ammad786/cow-disease-dataset",
+        "train_samples": 850,
+        "val_samples": 214,
+        "classes": [
+          "foot_mouth",
+          "healthy",
+          "lumpy_skin",
+          "mastitis"
+        ],
+        "local_val_dir": "D:\\Professor\\Thesis\\Model(Done Intially)\\dataset\\val"
+      },
+      "training": {
+        "generated": "2026-11-23 10:21:15",
+        "architecture": "DenseNet-121 (`torchvision.models.densenet121`, ImageNet pretrained)",
+        "hyperparameters": "Image Size=224x224, Batch Size=32, Epochs=10, LR=0.001, Optimizer=Adam, Scheduler=StepLR(step=4, gamma=0.1)",
+        "training_time": "1.8 min | **Best Validation Accuracy:** 0.8785",
+        "top1_accuracy": 0.8785,
+        "log_loss": 0.4036,
+        "report_path": "DenseNet121\\DenseNet121\\densenet121_evaluation_report.md"
+      },
+      "fp32_artifact": {
+        "path": "DenseNet121\\DenseNet121\\densenet121_cow_disease_model.pth",
+        "size_mb": 27.14,
+        "dvc_file": "DenseNet121\\DenseNet121\\densenet121_cow_disease_model.pth.dvc",
+        "dvc_md5": "1848f603414a14da4f12374d2ef668e9",
+        "dvc_verified": true,
+        "sha256": "662f176f2541512461cae9f994c284419ee29f12e54f8c591637ce0e31d085e3",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:53:08.191013+00:00"
+      },
+      "calibration": {
+        "active_temperature": 1.23,
+        "fitted_temperature": 1.23,
+        "nll_before": 0.4036,
+        "nll_after": 0.3926,
+        "ece_before": 0.05,
+        "ece_after": 0.0398,
+        "top2_acc": 0.972,
+        "top3_acc": 1.0
+      },
+      "int8_edge_artifact": {
+        "parent_fp32_sha256": "662f176f2541512461cae9f994c284419ee29f12e54f8c591637ce0e31d085e3",
+        "path": "cow_disease_app/edge_models/densenet121_int8.pt",
+        "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+        "size_mb": 7.16,
+        "size_reduction_pct": 73.6,
+        "int8_acc": 0.8785,
+        "acc_delta": 0.0,
+        "agreement_pct": 99.07,
+        "sha256": "7302e1eee3b0ce6d6f4a55bbe689d82529fbb076bee52dfd2953622942a82b25",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:53:08.211536+00:00",
+        "gate_verdict": "PASS"
+      }
+    },
+    {
+      "model_id": "resnet18",
+      "name": "ResNet-18",
+      "subtitle": "Residual Network (Lightweight Baseline)",
+      "dataset": {
+        "name": "ammad786/cow-disease-dataset",
+        "train_samples": 850,
+        "val_samples": 214,
+        "classes": [
+          "foot_mouth",
+          "healthy",
+          "lumpy_skin",
+          "mastitis"
+        ],
+        "local_val_dir": "D:\\Professor\\Thesis\\Model(Done Intially)\\dataset\\val"
+      },
+      "training": {
+        "generated": "2026-11-22 14:02:20",
+        "architecture": "ResNet18 (Transfer Learning)",
+        "hyperparameters": "Image Size=224x224 | **Batch Size:** 32 | **Epochs:** 10 | **LR:** 0.001",
+        "training_time": "",
+        "top1_accuracy": 0.8458,
+        "log_loss": 0.4534,
+        "report_path": "Resnet-18\\v1\\evaluation_reportResnet(18).md"
+      },
+      "fp32_artifact": {
+        "path": "Resnet-18\\v1\\cow_disease_model(Resnet-18).pth",
+        "size_mb": 42.72,
+        "dvc_file": "Resnet-18\\v1\\cow_disease_model(Resnet-18).pth.dvc",
+        "dvc_md5": "7087a9fa0d5d6b0563377eae7e46e03b",
+        "dvc_verified": true,
+        "sha256": "8bd37545e9f7086b4e33ebd7114920dff7348f026f0d11bc27cfecb86e9d41c6",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:53:25.915680+00:00"
+      },
+      "calibration": {
+        "active_temperature": 1.568,
+        "fitted_temperature": 1.568,
+        "nll_before": 0.5365,
+        "nll_after": 0.4793,
+        "ece_before": 0.0843,
+        "ece_after": 0.0618,
+        "top2_acc": 0.9673,
+        "top3_acc": 1.0
+      },
+      "int8_edge_artifact": {
+        "parent_fp32_sha256": "8bd37545e9f7086b4e33ebd7114920dff7348f026f0d11bc27cfecb86e9d41c6",
+        "path": "cow_disease_app/edge_models/resnet18_int8.pt",
+        "quant_scheme": "Symmetric Per-Channel INT8 (float16 scales)",
+        "size_mb": 10.74,
+        "size_reduction_pct": 74.9,
+        "int8_acc": 0.8364,
+        "acc_delta": 0.0,
+        "agreement_pct": 100.0,
+        "sha256": "127afb6203f6e36f8b9cb59843767f674dedb8a0efe1f05e0aa5d0d43ff26d0b",
+        "signed_trusted": true,
+        "signed_at_utc": "2026-12-04T18:53:25.944499+00:00",
+        "gate_verdict": "PASS"
+      }
+    }
+  ]
+}
