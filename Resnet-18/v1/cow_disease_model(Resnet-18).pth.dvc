@@ -1,0 +1,5 @@
+outs:
+- md5: 7087a9fa0d5d6b0563377eae7e46e03b
+  size: 44794955
+  hash: md5
+  path: cow_disease_model(Resnet-18).pth

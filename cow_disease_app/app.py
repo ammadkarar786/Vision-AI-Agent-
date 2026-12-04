@@ -12,8 +12,25 @@ import torch.nn as nn
 from PIL import Image
 from torchvision import models, transforms
 
+from calibration import (
+    apply_temperature_scaling,
+    check_image_calibration,
+    load_calibration_config,
+    save_calibration_config,
+)
+from dvc_manager import init_dvc_tracking, verify_dvc_models
 from eval_parser import parse_evaluation_report
+from explainability import read_m1_audit_records, run_m1_audit, save_m1_audit_record
 from llm_detector import detect_cow_with_llm
+from metadata_logger import (
+    UPLOADS_DIR,
+    extract_image_metadata,
+    log_inference_event,
+    read_audit_logs,
+    read_hitl_decisions,
+    save_hitl_decision,
+)
+from quality_check import check_image_quality
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 APP_DIR = Path(__file__).resolve().parent
@@ -120,6 +137,10 @@ def build_and_load_model(model_id: str, ckpt_path: Path, num_classes: int = 4) -
     return model, classes
 
 
+print("Initializing DVC model tracking & calibration config...")
+init_dvc_tracking(MODEL_CONFIGS)
+CALIBRATION_TEMPS: dict[str, float] = load_calibration_config()
+
 print("Loading all 4 cow disease classification models...")
 LOADED_MODELS: dict[str, dict[str, Any]] = {}
 EVAL_CACHE: list[dict[str, Any]] = []
@@ -145,8 +166,37 @@ for cfg in MODEL_CONFIGS:
     print(f"  [OK] {cfg['name']} loaded ({cfg['checkpoint'].name})")
 
 
-def predict_all_models(image_bytes: bytes, mime_type: str = "image/jpeg") -> tuple[int, dict[str, Any]]:
-    """Pre-filter with Vision LLM; reject if no cow/cow-part, warn if partial/person, else classify."""
+def predict_all_models(
+    image_bytes: bytes,
+    mime_type: str = "image/jpeg",
+    user_meta: dict[str, Any] | None = None,
+) -> tuple[int, dict[str, Any]]:
+    """Stage 1: D1 quality & calibration -> Stage 2: Vision LLM -> Stage 3: Calibrated 4-model inference."""
+    t_start = time.perf_counter()
+    metadata = extract_image_metadata(image_bytes, mime_type=mime_type, user_meta=user_meta)
+    quality = check_image_quality(image_bytes)
+    img_cal = check_image_calibration(image_bytes)
+
+    if not quality["quality_pass"]:
+        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        log_inference_event({
+            "request_id": metadata["request_id"],
+            "timestamp_utc": metadata["timestamp_utc"],
+            "status": "REJECTED_QUALITY",
+            "metadata": metadata,
+            "quality": quality,
+            "image_calibration": img_cal,
+            "detection": None,
+            "ensemble": None,
+            "total_latency_ms": total_ms,
+        })
+        return 400, {
+            "error": f"error: Image quality check failed ({quality['rejection_reason']}).",
+            "metadata": metadata,
+            "quality": quality,
+            "image_calibration": img_cal,
+        }
+
     detection = detect_cow_with_llm(image_bytes, mime_type=mime_type)
 
     if not detection["has_cow"]:
@@ -154,12 +204,29 @@ def predict_all_models(image_bytes: bytes, mime_type: str = "image/jpeg") -> tup
         msg = "error: No cow detected in the image."
         if reason:
             msg = f"{msg} ({reason})"
+        total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+        log_inference_event({
+            "request_id": metadata["request_id"],
+            "timestamp_utc": metadata["timestamp_utc"],
+            "status": "REJECTED_NO_COW",
+            "metadata": metadata,
+            "quality": quality,
+            "image_calibration": img_cal,
+            "detection": detection,
+            "ensemble": None,
+            "total_latency_ms": total_ms,
+        })
         return 400, {
             "error": msg,
+            "metadata": metadata,
+            "quality": quality,
+            "image_calibration": img_cal,
             "detection": detection,
         }
 
     warnings: list[str] = []
+    if not img_cal["calibrated"]:
+        warnings.append(f"Image calibration notice: {img_cal['status']}.")
     if detection["OnlyCowNoseDetected"]:
         warnings.append("Partial view detected: Only cow nose/muzzle is visible.")
     elif detection["OnlyCowFootDetected"]:
@@ -186,43 +253,139 @@ def predict_all_models(image_bytes: bytes, mime_type: str = "image/jpeg") -> tup
             entry = LOADED_MODELS[mid]
             model = entry["model"]
             classes = entry["classes"]
+            temp = CALIBRATION_TEMPS.get(mid, 1.0)
 
             t0 = time.perf_counter()
             logits = model(tensor)
-            probs = torch.softmax(logits, dim=1)[0].tolist()
+            raw_probs, cal_probs, entropy = apply_temperature_scaling(logits, temp)
             elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
 
-            prob_map = {cls: round(float(p), 6) for cls, p in zip(classes, probs)}
+            prob_map = {cls: round(float(p), 6) for cls, p in zip(classes, cal_probs)}
+            raw_prob_map = {cls: round(float(p), 6) for cls, p in zip(classes, raw_probs)}
             for cls, p in prob_map.items():
                 ensemble_probs[cls] = ensemble_probs.get(cls, 0.0) + p
 
-            top_idx = max(range(len(probs)), key=lambda i: probs[i])
+            top_idx = max(range(len(cal_probs)), key=lambda i: cal_probs[i])
             results.append({
                 "id": mid,
                 "name": entry["name"],
                 "color": entry["color"],
                 "predicted_class": classes[top_idx],
-                "confidence": round(float(probs[top_idx]), 6),
+                "confidence": round(float(cal_probs[top_idx]), 6),
+                "temperature": temp,
+                "entropy": entropy,
                 "inference_ms": elapsed_ms,
                 "probabilities": prob_map,
+                "raw_probabilities": raw_prob_map,
             })
 
     n_models = len(MODEL_CONFIGS)
     ensemble_avg = {cls: round(val / n_models, 6) for cls, val in ensemble_probs.items()}
     ens_top = max(ensemble_avg.items(), key=lambda kv: kv[1])
     agreement = sum(1 for r in results if r["predicted_class"] == ens_top[0])
+    total_ms = round((time.perf_counter() - t_start) * 1000, 1)
+
+    ensemble_obj = {
+        "predicted_class": ens_top[0],
+        "confidence": ens_top[1],
+        "agreement": f"{agreement}/{n_models}",
+        "probabilities": ensemble_avg,
+    }
+
+    # Auto-run M1 Explainability & Background-Masking Shortcut Audit on lead model
+    lead_id = "efficientnet_v2_s"
+    lead_entry = LOADED_MODELS[lead_id]
+    m1_result = run_m1_audit(
+        model_id=lead_id,
+        model=lead_entry["model"],
+        classes=lead_entry["classes"],
+        transform=TRANSFORM,
+        temperature=CALIBRATION_TEMPS.get(lead_id, 1.0),
+        image_bytes=image_bytes,
+    )
+    m1_result["model_name"] = lead_entry["name"]
+    dvc_lead = next((d for d in verify_dvc_models(MODEL_CONFIGS) if d["id"] == lead_id), {})
+    m1_result["model_version_md5"] = dvc_lead.get("md5", "")
+
+    # Persist ALL 4 M1 test images so vets & AI engineers can inspect them later
+    UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    rid = metadata["request_id"]
+    saved_urls: dict[str, str] = {}
+    for key, suffix in [
+        ("original", "orig"),
+        ("gradcam", "gradcam"),
+        ("animal_only", "animal_only"),
+        ("background_only", "bg_only"),
+    ]:
+        fname = f"{rid}_{suffix}.png"
+        b64_str = m1_result["images"][key]
+        (UPLOADS_DIR / fname).write_bytes(base64.b64decode(b64_str.split(",", 1)[1]))
+        saved_urls[f"{suffix}_url"] = f"/logs/uploads/{fname}"
+
+    hitl_reasons: list[str] = []
+    if ens_top[1] < 0.75:
+        hitl_reasons.append(f"low_confidence ({ens_top[1]*100:.1f}% < 75%)")
+    if agreement < 3:
+        hitl_reasons.append(f"model_disagreement ({agreement}/{n_models})")
+    if warning:
+        hitl_reasons.append("image_or_part_warning")
+    if m1_result["verdict"] == "BLOCK_SHORTCUT":
+        hitl_reasons.append("m1_background_shortcut")
+    hitl_required = len(hitl_reasons) > 0
+
+    m1_summary = {
+        "model_id": lead_id,
+        "model_name": lead_entry["name"],
+        "model_version_md5": m1_result["model_version_md5"],
+        "verdict": m1_result["verdict"],
+        "verdict_label": m1_result["verdict_label"],
+        "recommended_action": m1_result["recommended_action"],
+        "foreground_focus_pct": m1_result["foreground_focus_pct"],
+        "orig_url": saved_urls["orig_url"],
+        "gradcam_url": saved_urls["gradcam_url"],
+        "animal_only_url": saved_urls["animal_only_url"],
+        "bg_only_url": saved_urls["bg_only_url"],
+        "orig_pred": m1_result["original"]["predicted_class"],
+        "orig_conf": m1_result["original"]["confidence"],
+        "animal_only_pred": m1_result["animal_only"]["predicted_class"],
+        "animal_only_conf": m1_result["animal_only"]["confidence"],
+        "bg_only_pred": m1_result["background_only"]["predicted_class"],
+        "bg_only_conf": m1_result["background_only"]["confidence"],
+    }
+
+    log_inference_event({
+        "request_id": metadata["request_id"],
+        "timestamp_utc": metadata["timestamp_utc"],
+        "status": "PASSED",
+        "metadata": metadata,
+        "quality": quality,
+        "image_calibration": img_cal,
+        "detection": detection,
+        "warning": warning,
+        "hitl_required": hitl_required,
+        "hitl_reasons": hitl_reasons,
+        "m1_summary": m1_summary,
+        "models_summary": [
+            {"name": r["name"], "predicted_class": r["predicted_class"], "confidence": r["confidence"]}
+            for r in results
+        ],
+        "ensemble": ensemble_obj,
+        "total_latency_ms": total_ms,
+    })
 
     return 200, {
         "classes": CLASSES,
+        "metadata": metadata,
+        "quality": quality,
+        "image_calibration": img_cal,
         "detection": detection,
         "warning": warning,
+        "hitl_required": hitl_required,
+        "hitl_reasons": hitl_reasons,
+        "m1": {**m1_result, **saved_urls},
         "models": results,
-        "ensemble": {
-            "predicted_class": ens_top[0],
-            "confidence": ens_top[1],
-            "agreement": f"{agreement}/{n_models}",
-            "probabilities": ensemble_avg,
-        },
+        "ensemble": ensemble_obj,
+        "total_latency_ms": total_ms,
     }
 
 
@@ -265,6 +428,110 @@ class AppHandler(BaseHTTPRequestHandler):
             self._send_file(target)
         elif path == "/api/models":
             self._send_json(200, {"classes": CLASSES, "models": EVAL_CACHE})
+        elif path == "/api/m1/status":
+            records = read_m1_audit_records(limit=100)
+            total = len(records)
+            sensible = sum(1 for r in records if r.get("vet_rating") == "CLINICALLY_SENSIBLE")
+            shortcut_flags = sum(
+                1 for r in records
+                if r.get("vet_rating") == "SHORTCUT_DETECTED" or r.get("shortcut_verdict") == "BLOCK_SHORTCUT"
+            )
+            masking_pass = sum(1 for r in records if r.get("shortcut_verdict") == "PASS")
+            alignment_pct = round((sensible / total) * 100.0, 1) if total else None
+            dvc_models = verify_dvc_models(MODEL_CONFIGS)
+            recent_uploads = [
+                {
+                    "request_id": r.get("request_id"),
+                    "timestamp_utc": r.get("timestamp_utc"),
+                    "animal_id": (r.get("metadata") or {}).get("animal_id", ""),
+                    "farm_id": (r.get("metadata") or {}).get("farm_id", ""),
+                    "filename": (r.get("metadata") or {}).get("filename", ""),
+                    "image_url": (r.get("metadata") or {}).get("image_url"),
+                    "predicted_class": (r.get("ensemble") or {}).get("predicted_class", ""),
+                    "m1_verdict": (r.get("m1_summary") or {}).get("verdict", ""),
+                    "m1_summary": r.get("m1_summary"),
+                }
+                for r in read_audit_logs(limit=50)
+                if r.get("status") == "PASSED" and (r.get("metadata") or {}).get("image_url")
+            ]
+            self._send_json(200, {
+                "summary": {
+                    "total_reviewed": total,
+                    "clinically_sensible": sensible,
+                    "vet_alignment_pct": alignment_pct,
+                    "target_met": (alignment_pct is not None and alignment_pct >= 90.0),
+                    "masking_pass_count": masking_pass,
+                    "shortcut_flags": shortcut_flags,
+                },
+                "dvc_models": dvc_models,
+                "recent_uploads": recent_uploads,
+                "records": records,
+            })
+        elif path == "/api/admin/status":
+            logs = read_audit_logs(limit=100)
+            hitl_map = read_hitl_decisions()
+            for r in logs:
+                rid = r.get("request_id", "")
+                r["hitl_decision"] = hitl_map.get(rid)
+            total = len(logs)
+            passed = sum(1 for r in logs if r.get("status") == "PASSED")
+            rej_quality = sum(1 for r in logs if r.get("status") == "REJECTED_QUALITY")
+            rej_cow = sum(1 for r in logs if r.get("status") == "REJECTED_NO_COW")
+            warnings_count = sum(1 for r in logs if r.get("warning"))
+            pending_review = sum(
+                1 for r in logs
+                if r.get("status") == "PASSED" and r.get("hitl_required") and not r.get("hitl_decision")
+            )
+            reviewed_count = sum(1 for r in logs if r.get("hitl_decision"))
+            avg_latency = (
+                round(sum(r.get("total_latency_ms", 0) for r in logs) / total, 1)
+                if total
+                else 0.0
+            )
+            dvc_models = verify_dvc_models(MODEL_CONFIGS)
+            registry = []
+            for ev in EVAL_CACHE:
+                mid = ev["id"]
+                dvc_info = next((d for d in dvc_models if d["id"] == mid), {})
+                registry.append({
+                    "id": mid,
+                    "name": ev["name"],
+                    "color": ev["color"],
+                    "top1_accuracy": ev["overall_metrics"].get("Top-1 Accuracy"),
+                    "log_loss": ev["overall_metrics"].get("Log Loss"),
+                    "macro_roc_auc": ev["overall_metrics"].get("Macro ROC-AUC (OvR)"),
+                    "temperature": CALIBRATION_TEMPS.get(mid, 1.0),
+                    "dvc_tracked": dvc_info.get("tracked", False),
+                    "dvc_verified": dvc_info.get("verified", False),
+                    "size_mb": dvc_info.get("size_mb", 0),
+                    "md5": dvc_info.get("md5", ""),
+                    "dvc_file": dvc_info.get("dvc_file"),
+                })
+            self._send_json(200, {
+                "summary": {
+                    "total_requests": total,
+                    "passed": passed,
+                    "rejected_quality": rej_quality,
+                    "rejected_no_cow": rej_cow,
+                    "warnings_count": warnings_count,
+                    "pending_review": pending_review,
+                    "reviewed_count": reviewed_count,
+                    "avg_latency_ms": avg_latency,
+                    "active_models": len(LOADED_MODELS),
+                    "dvc_verified_count": sum(1 for d in dvc_models if d["verified"]),
+                },
+                "calibration": CALIBRATION_TEMPS,
+                "registry": registry,
+                "logs": logs,
+            })
+        elif path.startswith("/logs/uploads/"):
+            fname = path[len("/logs/uploads/"):]
+            uploads_root = UPLOADS_DIR.resolve()
+            target = (uploads_root / fname).resolve()
+            if uploads_root not in target.parents:
+                self.send_error(403)
+                return
+            self._send_file(target)
         elif path.startswith("/eval-assets/"):
             parts = path[len("/eval-assets/"):].split("/", 1)
             if len(parts) != 2:
@@ -286,6 +553,89 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = self.path.split("?", 1)[0]
+        if path == "/api/admin/calibration":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                data = json.loads(raw.decode("utf-8"))
+                temps = data.get("temperatures", {})
+                for mid in MODEL_CONFIGS:
+                    k = mid["id"]
+                    if k in temps:
+                        CALIBRATION_TEMPS[k] = float(temps[k])
+                saved = save_calibration_config(CALIBRATION_TEMPS)
+                CALIBRATION_TEMPS.update(saved)
+                self._send_json(200, {"status": "ok", "calibration": CALIBRATION_TEMPS})
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
+        if path == "/api/m1/analyze":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                data = json.loads(raw.decode("utf-8"))
+                model_id = data.get("model_id", "efficientnet_v2_s")
+                if model_id not in LOADED_MODELS:
+                    self._send_json(400, {"error": f"Unknown model_id: {model_id}"})
+                    return
+                img_b64 = data.get("image", "")
+                req_id = data.get("request_id", "")
+                if img_b64:
+                    if "," in img_b64:
+                        img_b64 = img_b64.split(",", 1)[1]
+                    image_bytes = base64.b64decode(img_b64)
+                elif req_id:
+                    matches = [
+                        p for p in UPLOADS_DIR.glob(f"{req_id}.*")
+                        if not any(s in p.name for s in ("_gradcam", "_orig", "_animal_only", "_bg_only"))
+                    ]
+                    if not matches:
+                        self._send_json(404, {"error": f"Saved upload not found for request_id={req_id}"})
+                        return
+                    image_bytes = matches[0].read_bytes()
+                else:
+                    self._send_json(400, {"error": "Provide either image or request_id"})
+                    return
+                entry = LOADED_MODELS[model_id]
+                temp = CALIBRATION_TEMPS.get(model_id, 1.0)
+                result = run_m1_audit(
+                    model_id=model_id,
+                    model=entry["model"],
+                    classes=entry["classes"],
+                    transform=TRANSFORM,
+                    temperature=temp,
+                    image_bytes=image_bytes,
+                )
+                dvc_info = next((d for d in verify_dvc_models(MODEL_CONFIGS) if d["id"] == model_id), {})
+                result["model_name"] = entry["name"]
+                result["model_version_md5"] = dvc_info.get("md5", "")
+                self._send_json(200, result)
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
+        if path == "/api/m1/review":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                data = json.loads(raw.decode("utf-8"))
+                saved = save_m1_audit_record(data)
+                self._send_json(200, {"status": "ok", "record": saved})
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
+        if path == "/api/admin/review":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                data = json.loads(raw.decode("utf-8"))
+                if not data.get("request_id"):
+                    self._send_json(400, {"error": "request_id is required"})
+                    return
+                saved = save_hitl_decision(data)
+                self._send_json(200, {"status": "ok", "review": saved})
+            except Exception as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
         if path != "/api/predict":
             self.send_error(404)
             return
@@ -302,7 +652,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 elif "image/webp" in header:
                     mime_type = "image/webp"
             image_bytes = base64.b64decode(img_b64)
-            status_code, payload = predict_all_models(image_bytes, mime_type=mime_type)
+            user_meta = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
+            status_code, payload = predict_all_models(image_bytes, mime_type=mime_type, user_meta=user_meta)
             self._send_json(status_code, payload)
         except Exception as exc:
             self._send_json(400, {"error": str(exc)})

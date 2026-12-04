@@ -1,0 +1,4 @@
+[core]
+    no_scm = false
+['remote "localstore"']
+    url = ./.dvc/cache

@@ -1,0 +1,5 @@
+outs:
+- md5: bf5441df5b1b9afcf013f2982683090b
+  size: 111364339
+  hash: md5
+  path: convnext_tiny_cow_disease_model.pth

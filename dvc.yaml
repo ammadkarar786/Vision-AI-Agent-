@@ -1,0 +1,12 @@
+stages:
+  evaluate_models:
+    cmd: python cow_disease_app/app.py
+    deps:
+      - efficientnet_v2_s_results/efficientnet_v2_s_cow_disease_model.pth
+      - convnext_tiny_results/convnext_tiny_cow_disease_model.pth
+      - DenseNet121/DenseNet121/densenet121_cow_disease_model.pth
+      - Resnet-18/v1/cow_disease_model(Resnet-18).pth
+    metrics:
+      - efficientnet_v2_s_results/efficientnet_v2_s_per_class_metrics.csv
+      - convnext_tiny_results/convnext_tiny_per_class_metrics.csv
+      - DenseNet121/DenseNet121/densenet121_per_class_metrics.csv

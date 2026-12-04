@@ -1,0 +1,5 @@
+outs:
+- md5: 1848f603414a14da4f12374d2ef668e9
+  size: 28453263
+  hash: md5
+  path: densenet121_cow_disease_model.pth

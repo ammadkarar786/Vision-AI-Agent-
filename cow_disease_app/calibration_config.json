@@ -1,0 +1,6 @@
+{
+  "efficientnet_v2_s": 1.15,
+  "convnext_tiny": 1.1,
+  "densenet121": 1.2,
+  "resnet18": 1.3
+}

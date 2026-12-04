@@ -28,6 +28,14 @@
           <span class="nav-dot" style="background:#38bdf8"></span>
           Model Comparison
         </button>
+        <button class="nav-item" data-page="admin">
+          <span class="nav-dot" style="background:#f59e0b"></span>
+          CAIO Admin Portal
+        </button>
+        <button class="nav-item" data-page="governance">
+          <span class="nav-dot" style="background:#a855f7"></span>
+          Model Governance (M1)
+        </button>
       </nav>
 
       <nav class="nav-group">
@@ -36,6 +44,10 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button id="themeToggleBtn" class="theme-toggle-btn" type="button">
+          <span id="themeToggleIcon">☀️</span>
+          <span id="themeToggleText">Light Mode</span>
+        </button>
         <div>4 Classes:</div>
         <div class="pill-row">
           <span class="mini-pill">foot_mouth</span>
@@ -69,6 +81,12 @@
               <img id="imagePreview" class="image-preview hidden" alt="Uploaded preview" />
             </div>
 
+            <div class="meta-inputs-row">
+              <input id="metaAnimalId" class="filter-input" type="text" placeholder="Animal ID (optional)" />
+              <input id="metaFarmId" class="filter-input" type="text" placeholder="Farm ID (optional)" />
+              <input id="metaCamera" class="filter-input" type="text" placeholder="Camera Source (optional)" />
+            </div>
+
             <div class="upload-actions">
               <button id="clearBtn" class="btn btn-secondary" disabled>Clear</button>
               <button id="testBtn" class="btn btn-primary" disabled>
@@ -78,7 +96,9 @@
             </div>
             <div id="predictError" class="error-box hidden"></div>
             <div id="predictWarning" class="warning-box hidden"></div>
+            <div id="qualityBadge" class="quality-badge hidden"></div>
             <div id="detectionBadge" class="detection-badge hidden"></div>
+            <div id="metadataBadge" class="meta-badge hidden"></div>
           </div>
 
           <div class="card consensus-card">
@@ -127,6 +147,15 @@
               <table id="probMatrixTable" class="data-table"></table>
             </div>
           </div>
+
+          <div id="liveM1Card" class="card hidden">
+            <div class="card-head-row">
+              <h3>4. M1 Explainability &amp; Shortcut Audit (Auto-Run · EfficientNetV2-S)</h3>
+              <button class="btn btn-secondary" onclick="switchPage('governance')">Open Model Governance (M1) →</button>
+            </div>
+            <div id="liveM1Banner" class="detection-badge"></div>
+            <div id="liveM1Grid" class="m1-quad-grid"></div>
+          </div>
         </div>
       </section>
 
@@ -159,6 +188,16 @@
       <!-- PAGE 3: DYNAMIC MODEL EVALUATION PAGE -->
       <section id="page-model-eval" class="page">
         <div id="modelEvalContent"></div>
+      </section>
+
+      <!-- PAGE 4: CAIO ADMIN PORTAL -->
+      <section id="page-admin" class="page">
+        <div id="adminPortalContent"></div>
+      </section>
+
+      <!-- PAGE 5: MODEL GOVERNANCE (M1) -->
+      <section id="page-governance" class="page">
+        <div id="governanceContent"></div>
       </section>
     </main>
   </div>
