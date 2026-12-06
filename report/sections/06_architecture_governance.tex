@@ -1,0 +1,283 @@
+\section{Proposed Methodology and System Design}
+
+This section describes the end-to-end technical methodology and software design built in Thesis~1 so the experimental setup, safeguards, and clinical decision workflow can be reproduced cleanly. Rather than training an isolated image classifier, the proposed system wraps four transfer-learned neural networks inside layered technical controls aligned with NIST AI RMF~1.0 and ISO/IEC~42001:2023 \cite{nist2023airmf,iso2023ai42001,alhalangy2026governance}.
+
+\subsection{Overview and Architecture}
+
+Figure~\ref{fig:sys_arch} presents the end-to-end architecture of the local web platform (\texttt{cow\_disease\_app}). Every uploaded photograph moves through three linked governance zones supported by an immutable cross-cutting audit layer:
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\sffamily\footnotesize,
+    zone/.style={draw=black!45, dashed, rounded corners=6pt, fill=black!2},
+    box/.style={draw=black!75, thick, rounded corners=5pt, fill=white, align=center, text width=3.9cm, minimum height=1.25cm, inner sep=4pt},
+    errbox/.style={draw=red!70!black, thick, rounded corners=5pt, fill=red!5, align=center, text width=3.7cm, minimum height=1.15cm, inner sep=4pt},
+    warnbox/.style={draw=orange!80!black, thick, rounded corners=5pt, fill=orange!6, align=center, text width=3.9cm, minimum height=1.25cm, inner sep=4pt},
+    okbox/.style={draw=green!55!black, thick, rounded corners=5pt, fill=green!5, align=center, text width=3.9cm, minimum height=1.25cm, inner sep=4pt},
+    arrow/.style={->, thick, draw=blue!65!black},
+    errarrow/.style={->, thick, draw=red!70!black},
+    warnarrow/.style={->, thick, draw=orange!80!black},
+    okarrow/.style={->, thick, draw=green!55!black},
+    lbl/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.5pt}
+]
+% Three Zone Frames
+\draw[zone] (0.0, 2.2) rectangle (4.8, 9.7);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=blue!70!black] at (0.2, 9.35) {1. INPUT GOVERNANCE ZONE};
+
+\draw[zone] (5.2, 2.2) rectangle (13.4, 9.7);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=teal!70!black] at (5.4, 9.35) {2. MODEL \& EXPLAINABILITY ZONE};
+
+\draw[zone] (13.8, 2.2) rectangle (19.0, 9.7);
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=green!55!black] at (14.0, 9.35) {3. OUTPUT \& CLINICAL ZONE};
+
+% Zone 1 Nodes
+\node[box] (input) at (2.4, 8.15) {\textbf{Farm Photo Upload}\\EXIF, SHA-256, Farm/Animal ID\\\texttt{metadata\_logger.py}\\\textcolor{blue!70!black}{\scriptsize NIST MAP 2.3 | ISO A.7.2}};
+\node[box, text width=4.0cm] (d1) at (2.4, 5.65) {\textbf{D1 Quality \& Vision LLM Gate}\\$\ge$224px, Blur $\ge$100, Light 30--230\\Cow/Part check (\texttt{quality\_check}, \texttt{llm})\\\textcolor{blue!70!black}{\scriptsize MEASURE 2.7 | ISO A.6.2.4}};
+\node[errbox, text width=4.0cm] (reject) at (2.4, 3.05) {\textbf{Blocked: Safe Retake Prompt}\\No CNN disease prediction run\\Logged as fail-safe rejection};
+
+% Zone 2 Nodes
+\node[box, text width=3.55cm] (m4) at (7.25, 8.05) {\textbf{M4 Crypto \& DVC Gate}\\Ed25519 + SHA-256 (8/8 weights)\\DVC MD5 \& Dataset~v1 lineage\\\textcolor{teal!70!black}{\scriptsize MANAGE 2.4 | ISO A.8.4}};
+\node[errbox, text width=3.45cm] (tamper) at (11.45, 8.05) {\textbf{HTTP 403 Fail-Closed}\\Weight SHA/Sig mismatch\\Predictions strictly blocked\\Tamper Demo verified};
+\node[box, text width=3.55cm] (ens) at (7.25, 5.45) {\textbf{4-Model CNN Ensemble}\\EfficientNetV2-S, ConvNeXt-Tiny\\DenseNet-121, ResNet-18 (FP32/INT8)\\\textcolor{teal!70!black}{\scriptsize MEASURE 2.5 | ISO A.6.2.3}};
+\node[box, text width=3.45cm] (cal) at (11.45, 5.45) {\textbf{LBFGS Temp Calibration}\\Logits / $T$ (ECE \& NLL drop)\\\texttt{calibration.py}\\\textcolor{teal!70!black}{\scriptsize MEASURE 2.9 | ISO A.6.2.5}};
+\node[box, text width=3.45cm] (m1) at (11.45, 3.10) {\textbf{M1 Grad-CAM + GrabCut}\\Foreground vs.\ background audit\\Flag shortcut reliance (\texttt{explainability})};
+
+% Zone 3 Nodes
+\node[warnbox, text width=4.1cm] (gate) at (16.3, 8.05) {\textbf{75\% Safety \& Consensus Gate}\\Calibrated prob $\ge 75\%$, $\ge 3/4$ agree,\\and clean M1 lesion focus\\\textcolor{orange!75!black}{\scriptsize GOVERN 1.3 | ISO A.9.3}};
+\node[okbox, text width=4.1cm] (triage) at (16.3, 5.45) {\textbf{Deterministic Triage \& PDF}\\FMD/LSD/Mastitis rules + Rx guard\\Withdrawal warning + \texttt{OP-...} key\\\textcolor{green!55!black}{\scriptsize MANAGE 4.1 | ISO Clause 8.4}};
+\node[warnbox, text width=4.1cm] (hitl) at (16.3, 3.10) {\textbf{CAIO \& Vet HITL Queue}\\Stacked review + override reason\\Saved in \texttt{hitl\_decisions.jsonl}};
+
+% Cross-cutting Audit Layer
+\node[box, text width=18.4cm, minimum height=1.35cm, draw=blue!70!black] (audit) at (9.5, 0.90) {\textbf{CROSS-CUTTING TRACEABILITY, PROVENANCE \& SIGNED AUDIT LAYER (ALL STAGES)}\\Logs: \texttt{inference\_audit.jsonl} $\bullet$ \texttt{triage\_audit.jsonl} $\bullet$ \texttt{m1\_audit.jsonl} $\bullet$ \texttt{hitl\_decisions.jsonl} $\bullet$ \texttt{model\_lineage.json} $\bullet$ PubKey: \texttt{1a5005718e8ec911}\\\scriptsize NIST AI RMF 1.0: GOVERN 1.1--1.7, MAP 2.2--5.1, MEASURE 2.5--3.2, MANAGE 2.4--4.3 $\bullet$ ISO/IEC 42001:2023: Clauses 6.1, 8.2--8.4, 9.1, 10.1 \& Annex A.6--A.9};
+
+% Connectors
+\draw[arrow] (input) -- (d1);
+\draw[errarrow] (d1) -- node[lbl, text=red!70!black] {Fail Gate} (reject);
+\draw[arrow] (d1.east) -- (4.98, 5.65) |- node[lbl, pos=0.22, text=green!55!black] {Pass} (m4.west);
+\draw[errarrow] (m4) -- node[lbl, text=red!70!black, yshift=8pt] {Tamper} (tamper);
+\draw[arrow] (m4) -- node[lbl, text=green!55!black] {8/8 Signed} (ens);
+\draw[arrow] (ens) -- (cal);
+\draw[arrow] (cal) -- (m1);
+\draw[arrow] (m1.east) -- (13.60, 3.10) |- (gate.west);
+\draw[okarrow] (gate) -- node[lbl, text=green!55!black] {$\ge$75\% \& Clean} (triage);
+\draw[warnarrow] (gate.east) -- (18.78, 8.05) -- (18.78, 3.10) -- (hitl.east);
+\node[lbl, text=orange!80!black, rotate=90] at (18.78, 5.45) {$<$75\% / Flag};
+
+% Audit drop lines
+\draw[dashed, thick, draw=black!50] (2.4, 2.2) -- (2.4, 1.62);
+\draw[dashed, thick, draw=black!50] (9.3, 2.2) -- (9.3, 1.62);
+\draw[dashed, thick, draw=black!50] (16.3, 2.2) -- (16.3, 1.62);
+\end{tikzpicture}%
+}
+\caption{End-to-end system architecture flowchart across input pre-screening, cryptographic integrity, multi-CNN calibrated inference, visual explainability, and confidence-gated clinical triage.}
+\label{fig:sys_arch}
+\end{figure}
+
+Each module plays a distinct role inside this workflow:
+\begin{itemize}
+    \item \textbf{Input Capture and Pre-Screening (\texttt{metadata\_logger.py}, \texttt{quality\_check.py}, \texttt{llm\_detector.py}):} Extracts image SHA-256 digests, EXIF tags, Farm~ID, and Animal~ID; checks minimum resolution, sharpness, and lighting; and verifies that cattle anatomy is present before any disease classifier executes. Images that fail these checks stop at a safe retake prompt.
+    \item \textbf{Cryptographic Integrity and Lineage (\texttt{edge\_m4.py}, \texttt{dvc\_manager.py}, \texttt{lineage.py}):} Verifies DVC \texttt{.pth.dvc} MD5 pointers, Dataset~v1 provenance, SHA-256 hashes, and Ed25519 digital signatures across all eight model weight files (4~FP32 and 4~INT8) at boot time, returning \texttt{HTTP 403} fail-closed blocking if tampering is detected.
+    \item \textbf{Multi-Model Inference, Calibration, and Shortcut Audit (\texttt{app.py}, \texttt{calibration.py}, \texttt{explainability.py}):} Executes all four PyTorch CNNs, scales raw logits via fitted LBFGS temperatures, and produces Grad-CAM overlays checked against GrabCut foreground masks to detect background shortcuts.
+    \item \textbf{Safety Routing, Clinical Triage, and HITL (\texttt{triage\_engine.py}, \texttt{pdf\_report.py}, \texttt{app.py}):} Applies the 75\% calibrated confidence and 3/4 agreement gate. Passing predictions unlock deterministic disease triage and inline PDF generation stamped with a signed \texttt{OP-...} key, whereas low-confidence, disagreed, or shortcut-flagged cases escalate to the CAIO and veterinarian HITL review queue.
+\end{itemize}
+
+Figure~\ref{fig:model_arch} zooms into a single neural classifier from raw RGB tensor input through its Grad-CAM hook and calibrated probability head, showing the exact Input, Model, and Output governance controls wrapped around every backbone. Table~\ref{tab:gov_matrix} summarizes all 12 embedded governance controls and their standards mapping \cite{ozden2026governance,dimplegowda2026cattle}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\sffamily\footnotesize,
+    stage/.style={draw=black!75, thick, rounded corners=6pt, fill=white, align=left, inner sep=6pt},
+    gov/.style={draw=blue!65!black, thick, rounded corners=6pt, fill=blue!3, align=left, inner sep=6pt},
+    marrow/.style={->, very thick, draw=blue!70!black},
+    link/.style={<->, dashed, thick, draw=black!55}
+]
+\node[stage, text width=4.8cm, minimum height=3.1cm] (inpipe) at (2.6, 5.4) {%
+    \textbf{\textcolor{blue!70!black}{INPUT PIPELINE}}\\[3pt]
+    1. Raw Farm Photo (EXIF + SHA-256)\\
+    2. Resize $224 \times 224$ + ImageNet Norm\\
+    3. Tensor Shape: \texttt{[1, 3, 224, 224]}\\[4pt]
+    \textcolor{green!50!black}{\textbf{Pre-Checks:} Blur $\ge 100$, Light 30--230,}\\
+    \textcolor{green!50!black}{Vision LLM Cow / Anatomy = True}
+};
+
+\node[stage, text width=6.6cm, minimum height=3.1cm, draw=teal!70!black] (midpipe) at (9.4, 5.4) {%
+    \textbf{\textcolor{teal!70!black}{CNN BACKBONE \& HOOKS (FP32 / INT8)}}\\[3pt]
+    \textbf{Stem \& Conv Stages:} Compound MBConv / ConvNeXt / Dense / Residual\\
+    \textbf{Grad-CAM Target Hook:} Final spatial conv layer + GrabCut mask\\
+    \textbf{GAP + Linear Head:} Maps feature vector to 4 raw logits $z \in \mathbb{R}^4$\\[4pt]
+    \textcolor{teal!70!black}{\textbf{Boot Integrity:} Ed25519 + SHA-256 + DVC MD5 Lock (HTTP~403 on tamper)}
+};
+
+\node[stage, text width=4.8cm, minimum height=3.1cm, draw=green!55!black] (outpipe) at (16.2, 5.4) {%
+    \textbf{\textcolor{green!55!black}{CALIBRATION \& OUTPUT}}\\[3pt]
+    4. \textbf{Temp Scaling:} $p = \mathrm{Softmax}(z / T)$\\
+    5. \textbf{Classes:} FMD, Healthy, LSD, Mastitis\\
+    6. \textbf{Routing Gate ($\ge 75\%$):} Pass opens\\
+    \hspace{1em}deterministic triage + signed PDF;\\
+    \hspace{1em}$<75\%$ routes to Vet HITL Queue
+};
+
+\draw[marrow] (inpipe) -- (midpipe);
+\draw[marrow] (midpipe) -- (outpipe);
+
+\node[gov, text width=4.8cm, minimum height=2.6cm] (ingov) at (2.6, 1.55) {%
+    \textbf{\textcolor{blue!70!black}{INPUT GOVERNANCE}}\\[3pt]
+    $\bullet$ D1 Quality Gate (Blur/Size/Light)\\
+    $\bullet$ Vision LLM Cow \& Part Filter\\
+    $\bullet$ EXIF + Image SHA-256 Digest\\
+    $\bullet$ Dataset~v1 Split Audit (850/214)\\[2pt]
+    \scriptsize\textcolor{black!70}{NIST MAP 2.3, MEASURE 2.7 | ISO A.6.2.4}
+};
+
+\node[gov, text width=6.6cm, minimum height=2.6cm, draw=teal!70!black, fill=teal!3] (midgov) at (9.4, 1.55) {%
+    \textbf{\textcolor{teal!70!black}{MODEL GOVERNANCE}}\\[3pt]
+    $\bullet$ Ed25519 Boot Signing + HTTP~403 Tamper Block\\
+    $\bullet$ DVC Pointer Lock (\texttt{.pth.dvc} MD5) \& Parent-Hash Lineage\\
+    $\bullet$ M4 INT8 Subgroup Recall/F1 Parity Gate (PASS across all 4 classes)\\
+    $\bullet$ M1 Grad-CAM + GrabCut Background-Shortcut Escalation\\[2pt]
+    \scriptsize\textcolor{black!70}{NIST MEASURE 2.5/2.9, MANAGE 2.4 | ISO A.6.2.3, A.8.2, A.8.4}
+};
+
+\node[gov, text width=4.8cm, minimum height=2.6cm, draw=green!55!black, fill=green!3] (outgov) at (16.2, 1.55) {%
+    \textbf{\textcolor{green!55!black}{OUTPUT GOVERNANCE}}\\[3pt]
+    $\bullet$ LBFGS Temperature Calibration\\
+    $\bullet$ 75\% Safety Gate + Vet Triage Rules\\
+    $\bullet$ First-Aid vs.\ Rx + Withdrawal Alert\\
+    $\bullet$ Signed \texttt{OP-...} Key, PDF \& HITL Log\\[2pt]
+    \scriptsize\textcolor{black!70}{NIST GOVERN 1.3, MANAGE 4.1 | ISO Clause 8.4}
+};
+
+\draw[link] (inpipe) -- (ingov);
+\draw[link] (midpipe) -- (midgov);
+\draw[link] (outpipe) -- (outgov);
+\end{tikzpicture}%
+}
+\caption{Input, backbone, calibration, and clinical output model pipeline paired with embedded Input, Model, and Output governance controls.}
+\label{fig:model_arch}
+\end{figure}
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.2}
+\caption{Implemented Input, Model, and Output Governance Controls Mapped to NIST AI RMF~1.0 and ISO/IEC~42001:2023}
+\label{tab:gov_matrix}
+\begin{tabularx}{\textwidth}{p{1.45cm} >{\raggedright\arraybackslash}p{2.65cm} >{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.15cm} >{\raggedright\arraybackslash}p{2.05cm}}
+\toprule
+\textbf{Stage} & \textbf{Governance Control} & \textbf{Module} & \textbf{Risk / Failure Prevented} & \textbf{NIST AI RMF~1.0} & \textbf{ISO/IEC~42001} \\
+\midrule
+Input & D1 Blur, Size \& Light Gate & \texttt{quality\_check.py} & False predictions on blurry, dark, or tiny farm photos & MEASURE~2.7, MAP~2.2 & Annex~A.6.2.4, A.7.4 \\
+\midrule
+Input & Vision LLM Cow \& Part Filter & \texttt{llm\_detector.py} & Non-cattle scenes or humans reaching disease CNNs & MAP~2.3, MANAGE~1.1 & Clause~8.2, Annex~A.7.2 \\
+\midrule
+Input & Upload Hash, EXIF \& Dataset~v1 & \texttt{metadata\_logger}, \texttt{lineage} & Untraceable inputs and silent train/val split drift & GOVERN~1.4, MAP~4.1 & Annex~A.7.2, A.7.3 \\
+\midrule
+Model & 4-CNN Ensemble Consensus & \texttt{app.py} & Single-model blind spots and undetected disagreement & MEASURE~2.5, 2.6 & Annex~A.6.2.3 \\
+\midrule
+Model & Ed25519 Boot Signing \& 403 Block & \texttt{edge\_m4.py} & Tampered or corrupted weight execution on edge hosts & MANAGE~2.4, MEASURE~2.7 & Annex~A.8.4, Clause~8.4 \\
+\midrule
+Model & DVC MD5 Lock \& Parent Lineage & \texttt{dvc\_manager}, \texttt{lineage} & Unverified checkpoint swaps breaking reproducibility & GOVERN~1.7, MAP~4.1 & Clause~7.5, Annex~A.6.2 \\
+\midrule
+Model & M4 INT8 Subgroup Parity Gate & \texttt{edge\_m4.py} & Quantization degrading minority class recall (e.g., FMD) & MEASURE~2.11, MANAGE~2.2 & Annex~A.6.2.3, A.6.2.6 \\
+\midrule
+Model & M1 Grad-CAM + GrabCut Audit & \texttt{explainability.py} & Background shortcut reliance on barn mud, walls, or sky & MEASURE~2.9, MAP~5.1 & Annex~A.8.2, A.8.3 \\
+\midrule
+Output & LBFGS Temperature Calibration & \texttt{calibration.py} & Overconfident softmax scores breaking safety thresholds & MEASURE~2.5, 2.9 & Annex~A.6.2.5 \\
+\midrule
+Output & 75\% Gate \& Vet HITL Escalation & \texttt{triage\_engine}, \texttt{app} & Unsupervised advice on uncertain ($<75\%$) or flagged scans & GOVERN~1.3, MANAGE~1.3 & Annex~A.9.3, Clause~9.1 \\
+\midrule
+Output & Deterministic Triage \& Rx Guard & \texttt{triage\_engine.py} & LLM dosing errors or drug residues in milk and meat & MANAGE~4.1, GOVERN~3.1 & Clause~8.4, Annex~A.8.2 \\
+\midrule
+Output & Signed \texttt{OP-...} Key, PDF \& HITL Log & \texttt{pdf\_report}, \texttt{metadata} & Unverifiable clinical handouts and missing audit trails & GOVERN~3.2, MANAGE~4.3 & Clauses~9.1, 10.1, A.9.2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Method, Design Details, and Justification}
+
+Each algorithmic decision follows a measurable reliability requirement identified in the literature review:
+
+\begin{enumerate}
+    \item \textbf{D1 Quality Gate and Vision LLM Pre-Filter:} In \texttt{quality\_check.py}, every decoded BGR upload must pass $w \ge 224$ and $h \ge 224$, Laplacian variance $\mathrm{Var}(\nabla^2 I_{\mathrm{gray}}) \ge 100.0$, and mean brightness $30.0 \le \bar{I}_{\mathrm{gray}} \le 230.0$. When enabled, \texttt{llm\_detector.py} verifies cattle presence (\texttt{has\_cow}) and flags partial views (\texttt{OnlyCowNoseDetected}, \texttt{OnlyCowFootDetected}) or bystander humans (\texttt{has\_person}). \emph{Justification:} Filtering poor photos and off-domain scenes before inference stops garbage-in errors that inflate false positives on farm cameras \cite{achour2020cows,dimplegowda2026cattle}.
+
+    \item \textbf{Multi-Architecture Transfer Learning Protocol:} Four ImageNet-pretrained backbones---EfficientNetV2-S \cite{tan2021efficientnetv2}, ConvNeXt-Tiny \cite{liu2022convnext}, DenseNet-121 \cite{huang2017densenet}, and ResNet-18 \cite{he2016resnet}---are adapted with a \texttt{Dropout(0.3)} and four-output linear classification head and trained for 10 epochs (batch size~32, $224 \times 224$ inputs, \texttt{StepLR} decay $\gamma=0.1$ every 4 epochs). Learning rates match each architecture's gradient scale: \texttt{AdamW} with $\mathrm{lr}=0.0003$ and weight decay~$0.01$ for EfficientNetV2-S, \texttt{AdamW} with $\mathrm{lr}=0.0001$ and weight decay~$0.01$ for ConvNeXt-Tiny, \texttt{Adam} with $\mathrm{lr}=0.001$ for DenseNet-121, and $\mathrm{lr}=0.001$ for ResNet-18. \emph{Justification:} Comparing four distinct inductive biases prevents single-model blind spots while testing modern compound/depthwise models against a standard lightweight residual baseline.
+
+    \item \textbf{Post-Hoc LBFGS Temperature Calibration:} In \texttt{fit\_calibration.py} and \texttt{calibration.py}, validation logits $z$ are divided by a scalar temperature $T > 0$ fitted with LBFGS to minimize Negative Log-Likelihood (NLL) over the 214 validation images, yielding $p = \mathrm{Softmax}(z / T)$. \emph{Justification:} Neural networks frequently output near-100\% confidence even on wrong predictions \cite{guo2017calibration}; single-parameter temperature scaling lowers Expected Calibration Error (ECE) while preserving exact Top-1 accuracy rankings.
+
+    \item \textbf{M1 Grad-CAM and GrabCut Background-Shortcut Audit:} In \texttt{explainability.py}, final-convolutional Grad-CAM activations $A_{\mathrm{CAM}}$ \cite{selvaraju2017gradcam} are evaluated against a 3-iteration OpenCV GrabCut foreground mask $M_{\mathrm{fg}}$ (falling back to a centered $38\%$ ellipse for tight close-ups when foreground coverage falls outside $8\%$--$92\%$). Two counterfactual inputs are scored: \texttt{animal\_only} (background smoothed with a $31\times 31$ Gaussian blur and darkened to one-quarter intensity) and \texttt{background\_only} (foreground zeroed). Foreground focus ratio is computed as:
+    \begin{equation}
+        F_{\mathrm{fg}} = \frac{\sum (A_{\mathrm{CAM}} \odot M_{\mathrm{fg}})}{\sum A_{\mathrm{CAM}} + \epsilon} \times 100\%.
+    \end{equation}
+    The audit raises \texttt{BLOCK\_SHORTCUT} if the background-only image predicts the same class with confidence $\ge 0.65$, or \texttt{WARN\_SHORTCUT} if masking background flips the predicted class, drops confidence by $> 0.25$, or leaves $F_{\mathrm{fg}} < 45.0\%$. \emph{Justification:} Inspired by foreground-background isolation in Achour et al.~\cite{achour2020cows}, this converts passive Grad-CAM plots into an automated Clever Hans detector.
+
+    \item \textbf{M4 Symmetric Per-Channel INT8 Quantization and Ed25519 Integrity:} In \texttt{edge\_m4.py}, 32-bit convolutional and linear weight tensors are quantized per output channel to signed \texttt{int8} ($[-127, 127]$) with \texttt{float16} scale factors, shrinking checkpoint sizes by $73.6\%$--$74.9\%$. Both FP32 and INT8 weights are SHA-256 hashed, signed with Ed25519 (\texttt{PubKey fingerprint: 1a5005718e8ec911}), locked with DVC \texttt{.pth.dvc} MD5 pointers, and verified at server boot. \emph{Justification:} Rural edge deployment needs compact weights verified against per-class accuracy loss and fail-closed protection against file tampering \cite{dimplegowda2026cattle,ozden2026governance}.
+
+    \item \textbf{Confidence-Gated Deterministic Clinical Triage and HITL:} In \texttt{triage\_engine.py} and \texttt{pdf\_report.py}, diagnostic guidance opens only when calibrated confidence reaches $\ge 75\%$, at least $3/4$ models agree, and M1 passes cleanly. Disease-specific three-question checks (\texttt{Q1--Q3}) for FMD, LSD, and Mastitis separate safe farm biosecurity and supportive care from veterinarian-only prescription steps, attach mandatory milk/meat withdrawal alerts, sign each report with an \texttt{OP-...} Ed25519 token, and log all low-confidence or flagged scans to the HITL portal. \emph{Justification:} Deterministic clinical rules prevent generative language hallucinations in high-stakes veterinary care while logging human overrides for future governance audits \cite{alhalangy2026governance,li2026zhinong}.
+\end{enumerate}
+
+\subsection{Data and Resources}
+
+Experiments in Thesis~1 use Dataset~v1 (\emph{Image-based-cow-disease-detection}, mirrored at \texttt{ammad786/cow-disease-dataset} on Kaggle) \cite{sahilsinha_dataset}. The dataset contains 1,064 labeled RGB cattle images stored in \texttt{.jpg}, \texttt{.jpeg}, and \texttt{.png} formats across four classes: \texttt{foot\_mouth}, \texttt{healthy}, \texttt{lumpy\_skin}, and \texttt{mastitis}. As detailed in Table~\ref{tab:dataset_v1}, images are divided into 850 training samples (79.9\%) and 214 validation samples (20.1\%).
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\caption{Dataset~v1 Class Distribution Across Training and Validation Splits}
+\label{tab:dataset_v1}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r}
+\toprule
+\textbf{Class Label} & \textbf{Train Images} & \textbf{Validation Images} & \textbf{Total Images} & \textbf{Share (\%)} \\
+\midrule
+\texttt{foot\_mouth} & 127 & 32 & 159 & 14.9\% \\
+\texttt{healthy} & 278 & 70 & 348 & 32.7\% \\
+\texttt{lumpy\_skin} & 259 & 65 & 324 & 30.5\% \\
+\texttt{mastitis} & 186 & 47 & 233 & 21.9\% \\
+\midrule
+\textbf{Total Dataset~v1} & \textbf{850} & \textbf{214} & \textbf{1,064} & \textbf{100.0\%} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All images are resized to $224 \times 224$ pixels, converted to tensors, and normalized with standard ImageNet channel means ($\mu=[0.485, 0.456, 0.406]$) and standard deviations ($\sigma=[0.229, 0.224, 0.225]$). Notably, \texttt{foot\_mouth} is the smallest class (127 training and 32 validation images), creating a class-imbalance risk that motivates Balanced Accuracy, per-class recall, and M4 subgroup parity tracking rather than relying on overall accuracy alone.
+
+Model training was executed using Kaggle GPU notebooks (taking 1.8 to 14.5~minutes per 10-epoch run). Calibration fitting, M1 GrabCut auditing, INT8 edge quantization, Ed25519 signing, inline PDF generation, and the interactive clinical web platform run on a Windows workstation using Python~3.14, PyTorch, TorchVision, OpenCV, \texttt{cryptography}, Matplotlib (\texttt{PdfPages}), Pillow, DVC pointer scripts, and a standard-library \texttt{ThreadingHTTPServer} backend paired with Chart.js in the browser.
+
+\subsection{Evaluation Plan}
+
+The system is evaluated across four layers using explicit baselines and measurable acceptance thresholds:
+
+\begin{itemize}
+    \item \textbf{Baselines:} Three internal baselines anchor all comparisons: (1)~\texttt{ResNet-18} as the lightweight transfer-learning architectural baseline ($84.58\%$ Kaggle validation accuracy / $83.64\%$ local re-evaluation, Balanced Accuracy $83.18\%$, Macro ROC-AUC $0.9662$, MCC $0.7885$, Kappa $0.7870$, Log Loss $0.4534$) compared against \texttt{DenseNet-121}, \texttt{ConvNeXt-Tiny}, and \texttt{EfficientNetV2-S}; (2)~uncalibrated FP32 softmax probabilities versus LBFGS temperature-scaled probabilities; and (3)~full FP32 checkpoints versus M4 INT8 edge-quantized checkpoints.
+
+    \item \textbf{Evaluation Metrics:} Imbalanced classification performance is measured on the 214 validation images using Top-1 Accuracy, Balanced Accuracy, Macro and Weighted F1, Per-Class Precision/Recall/Specificity, Macro and Weighted One-vs-Rest ROC-AUC, PR-AUC, Matthews Correlation Coefficient (MCC), Cohen's Kappa, full $4 \times 4$ confusion matrices, and ranked error analysis of all misclassified samples. Calibration quality is measured with ECE and NLL; explainability via foreground focus $F_{\mathrm{fg}}\%$ and background-masking sensitivity; edge compression via size reduction percentage and FP32-to-INT8 prediction agreement; and security via $100\%$ tamper rejection verification. Table~\ref{tab:model_arch_summary} summarizes the observed validation, calibration, and M4 INT8 parity measurements across all four models.
+
+    \item \textbf{Success Criteria (Thesis~1 vs.\ Thesis~2):} In Thesis~1, success requires: (1)~modern candidate CNNs exceeding the ResNet-18 baseline on Accuracy, Balanced Accuracy, and MCC; (2)~lower ECE and NLL across all four models after LBFGS scaling; (3)~M4 INT8 passing the automated parity gate ($|\Delta \mathrm{Acc}| \le 1.5\%$ and worst per-class recall drop $\ge -5.0\%$ in \texttt{edge\_m4.py}) with $>70\%$ file-size compression; (4)~$100\%$ \texttt{HTTP 403} blocking of tampered weight files; and (5)~enforced 75\% gating, withdrawal warnings, and signed audit trails in clinical triage. In Thesis~2, prospective multi-farm testing targets $\ge 90\%$ alignment with dual-veterinarian consensus and PCR confirmation, quantified inter-rater Kappa, System Usability Scale (SUS) farmer usability evaluation, and Dataset~v2 retraining from HITL overrides \cite{dimplegowda2026cattle,shafiq2026livestock,li2026zhinong}.
+\end{itemize}
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\caption{Trained Model Architectures, Calibration Parameters, and M4 INT8 Edge Verification (214 Validation Images)}
+\label{tab:model_arch_summary}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X l l l l l}
+\toprule
+\textbf{Model} & \textbf{Grad-CAM Layer \& Head} & \textbf{FP32 / INT8 Acc} & \textbf{Temp ($T$)} & \textbf{ECE (Before$\rightarrow$After)} & \textbf{Size (FP32$\rightarrow$INT8)} & \textbf{Agreement} \\
+\midrule
+EfficientNetV2-S & \texttt{features[-1]}, $1280\rightarrow 4$ & 90.19\% / 89.72\% & 1.619 & 0.0866$\rightarrow$0.0632 & 77.87$\rightarrow$20.22~MB & 99.53\% (PASS) \\
+ConvNeXt-Tiny & \texttt{features[-1][-1]}, $768\rightarrow 4$ & 89.25\% / 89.25\% & 1.044 & 0.0569$\rightarrow$0.0490 & 106.21$\rightarrow$26.76~MB & 100.0\% (PASS) \\
+DenseNet-121 & \texttt{denseblock4.l16.c2}, $1024\rightarrow 4$ & 87.85\% / 87.85\% & 1.230 & 0.0500$\rightarrow$0.0398 & 27.14$\rightarrow$7.16~MB & 99.07\% (PASS) \\
+ResNet-18 & \texttt{layer4[-1].conv2}, $512\rightarrow 4$ & 83.64\% / 83.64\% & 1.568 & 0.0843$\rightarrow$0.0618 & 42.72$\rightarrow$10.74~MB & 100.0\% (PASS) \\
+\bottomrule
+\end{tabularx}
+\end{table}

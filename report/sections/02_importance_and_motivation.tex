@@ -1,16 +1,16 @@
-\section{Importance and Motivation}
+\subsection{Importance and Motivation}
 
-\subsection{Clinical and Economic Importance}
+\subsubsection{Clinical and Economic Importance}
 Cattle health is closely linked to rural livelihoods, daily food security, and national dairy and meat production. Among infectious livestock threats, Foot-and-Mouth Disease (FMD) \cite{grubman2004fmd}, Lumpy Skin Disease (LSD) \cite{coetzer2004lsd}, and Bovine Mastitis cause heavy economic and welfare losses when they are not noticed early. On rural and smallholder farms, animals share feeding troughs, pastures, and milking areas, so an untreated case can spread across a whole herd within days. As Rao et al.\ note in their cattle health study, ``Cattle often eat forage together in close proximity; this can be a concern when certain cattle are infected, as the risk of that infectious disease spreading becomes significantly higher'' \cite{rao2026cattle}. They further observe that ``the early detection and prevention of such widespread disease outbreaks are not receiving sufficient attention in the domain of livestock health monitoring'' \cite{rao2026cattle}.
 
 Beyond animal suffering, delayed screening creates direct public health and supply risks. Rao et al.\ highlight that ``These issues not only affect the well-being and productivity of the cattle but also pose a significant risk to human health, particularly if infectious agents are transmitted through milk and other animal products'' \cite{rao2026cattle}. In cases of mastitis or secondary bacterial skin infection, unguided treatment without clear veterinary advice also increases the chance of antibiotic residues entering milk supplies and raises antimicrobial resistance. Because rural veterinarians often cover large farming regions, farmers need a reliable, low-cost visual screening tool that helps catch suspicious cases early and flag emergencies quickly.
 
-\subsection{Why Classification Accuracy Alone Is Not Enough}
+\subsubsection{Why Classification Accuracy Alone Is Not Enough}
 Most image-based cattle disease studies focus mainly on training a convolutional neural network and reporting high accuracy on an internal test split. However, real agricultural settings show that predictive accuracy by itself cannot guarantee safe use on a farm. Özden points out this common weakness cleanly: ``In practice, many digital agriculture projects still give greater attention to predictive performance than to the governance and security structures required for responsible use'' \cite{ozden2026governance}. In a field environment, an uncalibrated model can return high confidence on blurry, poorly lit, or irrelevant images, or fail silently when it relies on background objects rather than animal lesions \cite{tzachor2022responsible}. As Özden emphasizes, ``A model may perform well in technical terms, but it can still fail as a decision-support system if data rights are unclear, security mechanisms are weak, recommendations cannot be explained, or accountability is left undefined'' \cite{ozden2026governance}.
 
 Security and user trust are equally important when machine learning models are deployed on shared servers or edge farm devices. Anidu and Dara warn that ``As digital agriculture is being embraced using robotics, IoT, machine learning, there are threats to data integrity which includes intentional falsification of data that can come from adversarial attacks corrupting the machine learning model or the data itself leading to incorrect categorization/prediction'' \cite{anidu2021governance}. They also add that ``in digital agriculture, most system designs do not meet the end users need'' \cite{anidu2021governance}, which lowers adoption when interfaces ignore real farm workflows and traceability.
 
-\subsection{Research Motivation for This Thesis}
+\subsubsection{Research Motivation for This Thesis}
 Three recent gaps in livestock AI and smart farming literature directly motivate this thesis work:
 
 \begin{enumerate}

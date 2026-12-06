@@ -1,0 +1,34 @@
+\section{Objectives}
+
+To answer the problems described in Section~2, this thesis breaks the work down into eight measurable research questions and objectives. Each objective targets a concrete technical, clinical, or governance requirement identified in recent cattle vision and AI governance literature \cite{achour2020cows,dimplegowda2026cattle,alhalangy2026governance,shafiq2026livestock}, aligned with the NIST AI Risk Management Framework (RMF~1.0) and ISO/IEC~42001:2023 \cite{nist2023airmf,iso2023ai42001}. Table~\ref{tab:objectives} lists each research question, its measurable target, and its status at the end of Thesis~1.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\caption{Thesis Research Questions, Measurable Objectives, and Progress Status at the End of Thesis~1}
+\label{tab:objectives}
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X l}
+\toprule
+\textbf{\#} & \textbf{Objective / Research Question} & \textbf{Status} \\
+\midrule
+1 & \textbf{RQ1 (Multi-Model Visual Benchmark):} How accurately do four CNN architectures (EfficientNetV2-S, ConvNeXt-Tiny, DenseNet-121, and ResNet-18) classify four cattle health classes (foot\_mouth, healthy, lumpy\_skin, and mastitis) on Dataset~v1 (850 training and 214 validation images)? \emph{Objective:} Train and compare all four models using Top-1 Accuracy, Balanced Accuracy, Macro F1, ROC-AUC, MCC, Cohen's Kappa, and Log Loss \cite{sahilsinha_dataset,rao2026cattle}. & Done \\
+\midrule
+2 & \textbf{RQ2 (Input Quality Gate and Calibration):} Does combining automated photo quality checks (resolution, blur, and brightness), cow/body-part verification, and LBFGS temperature scaling reduce overconfident errors on poor-quality or non-cattle photos? \emph{Objective:} Build the D1 quality gate and post-hoc temperature calibration, and confirm lower Expected Calibration Error (ECE) and Log Loss on the 214-image validation split \cite{guo2017calibration,achour2020cows,dimplegowda2026cattle}. & Done \\
+\midrule
+3 & \textbf{RQ3 (Background-Shortcut Explainability):} Do trained cattle classifiers rely on visible body lesions rather than barn or background cues? \emph{Objective:} Pair Grad-CAM heatmaps with GrabCut foreground/background masking (M1 shortcut audit) to measure background reliance and flag shortcut-driven cases for veterinarian review \cite{selvaraju2017gradcam,achour2020cows}. & Done \\
+\midrule
+4 & \textbf{RQ4 (Edge Compression, Integrity, and Provenance):} Can all four models be compressed to INT8 for low-resource edge use without major per-class F1 loss while blocking tampered weights? \emph{Objective:} Quantize all four models to symmetric per-channel INT8 (M4), check FP32-vs-INT8 parity, enforce Ed25519 boot-time weight signatures with fail-closed blocking (HTTP~403), and record Dataset~v1 lineage with signed per-operation audit keys (OP-...) \cite{dimplegowda2026cattle,ozden2026governance}. & Done \\
+\midrule
+5 & \textbf{RQ5 (Confidence-Gated Clinical Triage and Governance):} How can visual screening outputs connect to safe farm decisions aligned with AI governance standards? \emph{Objective:} Build and test a 75\%-confidence-gated deterministic clinical triage protocol (FMD, LSD, and Mastitis symptom checks, urgency levels, biosecurity and first-aid separation, milk/meat withdrawal warnings, printable PDF reports, and HITL review) mapped to NIST AI RMF~1.0 and ISO/IEC~42001:2023 \cite{alhalangy2026governance,nist2023airmf,iso2023ai42001}. & Done \\
+\midrule
+6 & \textbf{RQ6 (Literature Synthesis and Thesis~1 Governance Mapping):} How does the empirical system close the gaps found in recent livestock AI and governance research? \emph{Objective:} Finish the Thesis~1 final report, covering the literature review, methodology, preliminary validation results, and formal NIST AI RMF and ISO/IEC~42001 clause alignment \cite{shafiq2026livestock,alhalangy2026governance,dimplegowda2026cattle}. & In progress \\
+\midrule
+7 & \textbf{RQ7 (Prospective Multi-Farm and Veterinary Validation):} How well does the calibrated INT8 ensemble generalize to unseen farms compared with veterinary and laboratory ground truth? \emph{Objective:} Collect prospective multi-farm field images, measure agreement against dual-veterinarian consensus and PCR testing (target agreement $\ge 90\%$ and inter-rater Cohen's Kappa), and evaluate farmer usability with the System Usability Scale (SUS) \cite{dimplegowda2026cattle,shafiq2026livestock,li2026zhinong}. & Part~2 \\
+\midrule
+8 & \textbf{RQ8 (Longitudinal Follow-Up and Dataset~v2 Retraining):} Does linking repeat animal scans with veterinarian override feedback improve reliability over time? \emph{Objective:} Build Animal~ID longitudinal tracking (48-hour recovery checks), farmer-facing data deletion controls, and version-controlled Dataset~v2 retraining using logged HITL overrides \cite{li2026zhinong,anidu2021governance}. & Part~2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Overall, Objectives~1 to~5 have been implemented and checked on the curated baseline during Thesis~1, while Objective~6 is currently in progress as part of completing this report. Objectives~7 and~8 form the planned experimental work for Thesis~2, shifting evaluation from retrospective dataset testing to multi-farm field validation, veterinary agreement studies, and continuous learning from expert overrides.

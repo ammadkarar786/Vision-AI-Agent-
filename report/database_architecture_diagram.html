@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cow Disease AI App — Database &amp; File-Backed Storage Architecture</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --navy: #0B2A4A;
+      --blue: #0077C8;
+      --teal: #0D9488;
+      --amber: #D97706;
+      --red: #DC2626;
+      --purple: #7C3AED;
+      --slate: #0F172A;
+      --muted: #475569;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --border: #CBD5E1;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: var(--slate);
+      background: var(--bg);
+    }
+    code, pre {
+      font-family: "Consolas", "Courier New", monospace;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: linear-gradient(135deg, #0B2A4A 0%, #103D6B 100%);
+      color: #FFFFFF;
+      padding: 16px 24px 14px;
+      border-bottom: 3px solid #0D9488;
+    }
+    .tb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .tb-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #7DD3FC;
+      margin-bottom: 3px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .tb-sub {
+      font-size: 12.5px;
+      color: #CBD5E1;
+      margin-top: 3px;
+    }
+    .kpi-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .kpi-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      border-radius: 8px;
+      padding: 6px 11px;
+      text-align: center;
+    }
+    .kpi-pill strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      color: #7DD3FC;
+    }
+    .kpi-pill span {
+      font-size: 10.5px;
+      color: #E2E8F0;
+      white-space: nowrap;
+    }
+
+    /* Filter Toolbar */
+    .toolbar {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fg-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .fbtn {
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--slate);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .fbtn:hover { background: #E2E8F0; }
+    .fbtn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-teal { background: var(--teal); }
+    .dot-blue { background: var(--blue); }
+    .dot-red { background: var(--red); }
+    .dot-amber { background: var(--amber); }
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Main Split Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 365px;
+      gap: 16px;
+      padding: 16px 20px;
+      align-items: start;
+    }
+
+    /* ERD Canvas */
+    .canvas-wrap {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+    #erdSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .tiers-col {
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+      position: relative;
+      z-index: 3;
+    }
+    .tier-band {
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      border-radius: 10px;
+      padding: 12px 14px 14px;
+    }
+    .tier-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .tier-badge {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      color: #FFFFFF;
+    }
+    .t1 { background: #0D9488; }
+    .t2 { background: #0077C8; }
+    .t3 { background: #DC2626; }
+    .t4 { background: #D97706; }
+    .tier-path {
+      font-family: "Consolas", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .cards-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .cards-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    /* Entity Table Card */
+    .ent {
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.18s ease, border-color 0.15s ease;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
+    }
+    .ent:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(11, 42, 74, 0.12);
+    }
+    .ent.selected {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(0, 119, 200, 0.22);
+    }
+    .ent.dimmed {
+      opacity: 0.28;
+    }
+    .ent-head {
+      padding: 7px 9px;
+      background: #0F172A;
+      color: #FFFFFF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .ent[data-tier="1"] .ent-head { background: #0F766E; }
+    .ent[data-tier="2"] .ent-head { background: #0369A1; }
+    .ent[data-tier="3"] .ent-head { background: #B91C1C; }
+    .ent[data-tier="4"] .ent-head { background: #B45309; }
+    .ent-name {
+      font-family: "Consolas", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ent-count {
+      font-size: 9.5px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .ent-meta {
+      padding: 4px 9px;
+      background: #F1F5F9;
+      border-bottom: 1px solid #E2E8F0;
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .ent-cols {
+      list-style: none;
+      margin: 0;
+      padding: 6px 9px;
+      font-size: 10.5px;
+      line-height: 1.48;
+    }
+    .ent-cols li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 1.5px 0;
+      border-bottom: 1px dotted #F1F5F9;
+    }
+    .ent-cols li:last-child { border-bottom: none; }
+    .col-n {
+      font-family: "Consolas", monospace;
+      color: #0F172A;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .col-t {
+      font-size: 9.5px;
+      color: #64748B;
+      white-space: nowrap;
+    }
+    .kbadge {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 0 4px;
+      border-radius: 3px;
+      margin-right: 4px;
+    }
+    .pk { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+    .fk { background: #DBEAFE; color: #1E40AF; border: 1px solid #60A5FA; }
+    .sig { background: #FEE2E2; color: #991B1B; border: 1px solid #F87171; }
+
+    /* Inspector Panel */
+    .inspector {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: sticky;
+      top: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      max-height: calc(100vh - 30px);
+      overflow-y: auto;
+    }
+    .ins-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--blue);
+    }
+    .ins-title {
+      font-family: "Consolas", monospace;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 3px 0 6px;
+      word-break: break-word;
+    }
+    .ins-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: #334155;
+      margin: 0 0 12px;
+    }
+    .ins-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .im-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+    .im-box span {
+      display: block;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      color: #64748B;
+      font-weight: 700;
+    }
+    .im-box strong {
+      display: block;
+      font-size: 11px;
+      color: var(--navy);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .ins-sec {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 12px 0 6px;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 3px;
+    }
+    .ins-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .ins-table th {
+      text-align: left;
+      background: #F1F5F9;
+      color: var(--navy);
+      padding: 5px 6px;
+      font-size: 10px;
+    }
+    .ins-table td {
+      padding: 5px 6px;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: top;
+      color: #334155;
+    }
+    .ins-sample {
+      background: #0F172A;
+      color: #E2E8F0;
+      border-radius: 7px;
+      padding: 10px;
+      font-size: 10.5px;
+      line-height: 1.4;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+
+    /* Bottom Comparison Callout */
+    .footer-callout {
+      margin: 0 20px 20px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--navy);
+      border-radius: 10px;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .fc-h {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+    .fc-p {
+      margin: 0;
+      font-size: 11.8px;
+      line-height: 1.48;
+      color: #334155;
+    }
+
+    @media (max-width: 1200px) {
+      .workspace { grid-template-columns: 1fr; }
+      .inspector { position: static; max-height: none; }
+      .cards-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="tb-row">
+      <div>
+        <div class="tb-kicker">cow_disease_app &bull; Live Persistence Inspection</div>
+        <h1>Database &amp; File-Backed Storage Architecture (ERD)</h1>
+        <div class="tb-sub">Zero SQL/NoSQL server in Thesis 1 &mdash; 4-tier append-only JSONL, provenance JSON, Ed25519 manifests &amp; media blobs joined by <code>request_id</code> and <code>model_id</code></div>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-pill"><strong>0</strong><span>SQL Engines (Thesis 1)</span></div>
+        <div class="kpi-pill"><strong>4 JSONL</strong><span>55 Audit Rows Logged</span></div>
+        <div class="kpi-pill"><strong>4 JSON</strong><span>Lineage &amp; Calib Configs</span></div>
+        <div class="kpi-pill"><strong>8 + 2 PEM</strong><span>Ed25519 Signed Weights</span></div>
+        <div class="kpi-pill"><strong>100 + 3 PDF</strong><span>Uploads &amp; Triage Reports</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="filter-group">
+      <span class="fg-label">Filter Relationships:</span>
+      <button type="button" class="fbtn active" data-filter="all">All Relationships</button>
+      <button type="button" class="fbtn" data-filter="req"><span class="dot dot-teal"></span><code>request_id</code> (Operational Joins)</button>
+      <button type="button" class="fbtn" data-filter="model"><span class="dot dot-blue"></span><code>model_id</code> (Provenance &amp; Calibration)</button>
+      <button type="button" class="fbtn" data-filter="crypto"><span class="dot dot-red"></span>Ed25519 / SHA-256 Trust</button>
+      <button type="button" class="fbtn" data-filter="blob"><span class="dot dot-amber"></span>Binary Blob Links</button>
+    </div>
+    <div class="hint">Click any storage entity card to inspect its schema, writer/reader modules, and sample record.</div>
+  </div>
+
+  <div class="workspace">
+    <section class="canvas-wrap" id="canvasWrap">
+      <svg id="erdSvg" aria-label="Entity relationship connectors"></svg>
+
+      <div class="tiers-col">
+        <!-- TIER 1 -->
+        <div class="tier-band">
+          <div class="tier-hdr">
+            <span class="tier-badge t1">Tier 1 &bull; Append-Only Operational Logs (Relational via request_id)</span>
+            <span class="tier-path">cow_disease_app/logs/*.jsonl</span>
+          </div>
+          <div class="cards-grid-4">
+            <article class="ent selected" id="ent-inference" data-id="inference" data-tier="1">
+              <div class="ent-head"><span class="ent-name">inference_audit.jsonl</span><span class="ent-count">39 rows</span></div>
+              <div class="ent-meta"><span>Master Tx Log</span><span>metadata_logger.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge pk">PK</span>request_id</span><span class="col-t">str (uuid)</span></li>
+                <li><span class="col-n">operation_identity{}</span><span class="col-t">OP-... + Ed25519</span></li>
+                <li><span class="col-n">metadata{animal,farm,sha}</span><span class="col-t">dict + EXIF</span></li>
+                <li><span class="col-n">quality / detection</span><span class="col-t">D1 + VLM gates</span></li>
+                <li><span class="col-n">ensemble / int8_ensemble</span><span class="col-t">4-CNN outputs</span></li>
+                <li><span class="col-n">triage / hitl_required</span><span class="col-t">bool + rules</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-triage" data-id="triage" data-tier="1">
+              <div class="ent-head"><span class="ent-name">triage_audit.jsonl</span><span class="ent-count">4 rows</span></div>
+              <div class="ent-meta"><span>Vet Q&amp;A Log</span><span>triage_engine.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>request_id</span><span class="col-t">str</span></li>
+                <li><span class="col-n"><span class="kbadge fk">FK</span>operation_secret_key</span><span class="col-t">OP-... token</span></li>
+                <li><span class="col-n">animal_id / farm_id</span><span class="col-t">str / str</span></li>
+                <li><span class="col-n">predicted_class / conf</span><span class="col-t">str / float</span></li>
+                <li><span class="col-n">answers{q1, q2, q3}</span><span class="col-t">yes / no</span></li>
+                <li><span class="col-n">triage_urgency</span><span class="col-t">HIGH / MOD</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-hitl" data-id="hitl" data-tier="1">
+              <div class="ent-head"><span class="ent-name">hitl_decisions.jsonl</span><span class="ent-count">5 rows</span></div>
+              <div class="ent-meta"><span>Expert Overrides</span><span>metadata_logger.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>request_id</span><span class="col-t">str</span></li>
+                <li><span class="col-n">decision</span><span class="col-t">APPROVED/OVERRIDDEN</span></li>
+                <li><span class="col-n">final_label</span><span class="col-t">disease class</span></li>
+                <li><span class="col-n">reviewer_notes</span><span class="col-t">str</span></li>
+                <li><span class="col-n">reviewed_at_utc</span><span class="col-t">ISO-8601</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-m1" data-id="m1" data-tier="1">
+              <div class="ent-head"><span class="ent-name">m1_audit.jsonl</span><span class="ent-count">7 rows</span></div>
+              <div class="ent-meta"><span>XAI Shortcut Audits</span><span>explainability.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge pk">PK</span>audit_id</span><span class="col-t">str (uuid)</span></li>
+                <li><span class="col-n"><span class="kbadge fk">FK</span>request_id</span><span class="col-t">str</span></li>
+                <li><span class="col-n"><span class="kbadge fk">FK</span>model_id</span><span class="col-t">str</span></li>
+                <li><span class="col-n">foreground_focus_pct</span><span class="col-t">float (%)</span></li>
+                <li><span class="col-n">orig / animal / bg_conf</span><span class="col-t">float [0..1]</span></li>
+                <li><span class="col-n">shortcut_verdict / vet</span><span class="col-t">PASS/WARN/BLOCK</span></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- TIER 2 -->
+        <div class="tier-band">
+          <div class="tier-hdr">
+            <span class="tier-badge t2">Tier 2 &bull; Model Registry, Calibration &amp; Edge Parity JSON (Keyed by model_id)</span>
+            <span class="tier-path">cow_disease_app/*.json &amp; edge_models/m4_report.json</span>
+          </div>
+          <div class="cards-grid-4">
+            <article class="ent" id="ent-lineage" data-id="lineage" data-tier="2">
+              <div class="ent-head"><span class="ent-name">model_lineage.json</span><span class="ent-count">4 models</span></div>
+              <div class="ent-meta"><span>Master Registry</span><span>lineage.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge pk">PK</span>models[].model_id</span><span class="col-t">str (4 CNNs)</span></li>
+                <li><span class="col-n"><span class="kbadge sig">SIG</span>pub_key_fingerprint</span><span class="col-t">1a5005718e8ec911</span></li>
+                <li><span class="col-n">boot_all_trusted</span><span class="col-t">bool</span></li>
+                <li><span class="col-n">dataset / training</span><span class="col-t">v1 split &amp; params</span></li>
+                <li><span class="col-n">fp32_ / int8_artifact</span><span class="col-t">hash + lineage</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-calibcfg" data-id="calibcfg" data-tier="2">
+              <div class="ent-head"><span class="ent-name">calibration_config.json</span><span class="ent-count">4 floats</span></div>
+              <div class="ent-meta"><span>Runtime Temp T</span><span>fit_calibration.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>efficientnet_v2_s</span><span class="col-t">1.619</span></li>
+                <li><span class="col-n"><span class="kbadge fk">FK</span>convnext_tiny</span><span class="col-t">1.044</span></li>
+                <li><span class="col-n"><span class="kbadge fk">FK</span>densenet121</span><span class="col-t">1.230</span></li>
+                <li><span class="col-n"><span class="kbadge fk">FK</span>resnet18</span><span class="col-t">1.568</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-calibrep" data-id="calibrep" data-tier="2">
+              <div class="ent-head"><span class="ent-name">calibration_report.json</span><span class="ent-count">214 val</span></div>
+              <div class="ent-meta"><span>LBFGS ECE Audit</span><span>fit_calibration.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>models[].model</span><span class="col-t">str</span></li>
+                <li><span class="col-n">optimal_T_raw / applied_T</span><span class="col-t">float / float</span></li>
+                <li><span class="col-n">top1_acc / top2 / top3</span><span class="col-t">float</span></li>
+                <li><span class="col-n">nll_before / nll_after</span><span class="col-t">float</span></li>
+                <li><span class="col-n">ece_before / ece_after</span><span class="col-t">float</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-m4rep" data-id="m4rep" data-tier="2">
+              <div class="ent-head"><span class="ent-name">m4_report.json</span><span class="ent-count">4 models</span></div>
+              <div class="ent-meta"><span>INT8 Parity Audit</span><span>edge_m4.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>models[].model_id</span><span class="col-t">str</span></li>
+                <li><span class="col-n">quant_scheme</span><span class="col-t">int8 per-channel</span></li>
+                <li><span class="col-n">fp32_mb / int8_mb</span><span class="col-t">-73.6%..-74.9%</span></li>
+                <li><span class="col-n">fp32_acc / int8_acc</span><span class="col-t">parity PASS</span></li>
+                <li><span class="col-n">prediction_agreement_pct</span><span class="col-t">99.1%..100%</span></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- TIER 3 -->
+        <div class="tier-band">
+          <div class="tier-hdr">
+            <span class="tier-badge t3">Tier 3 &bull; Cryptographic Boot Trust &amp; DVC Checkpoint Versioning</span>
+            <span class="tier-path">keys/ &bull; edge_models/signatures/ &bull; *.pth.dvc</span>
+          </div>
+          <div class="cards-grid-3">
+            <article class="ent" id="ent-keys" data-id="keys" data-tier="3">
+              <div class="ent-head"><span class="ent-name">keys/*.pem</span><span class="ent-count">2 keys</span></div>
+              <div class="ent-meta"><span>Ed25519 Root Trust</span><span>edge_m4.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge pk">PK</span>pub_key_fingerprint</span><span class="col-t">1a5005718e8ec911</span></li>
+                <li><span class="col-n">model_signing_private.pem</span><span class="col-t">signs weights &amp; OP-..</span></li>
+                <li><span class="col-n">model_signing_public.pem</span><span class="col-t">verifies at boot</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-sigs" data-id="sigs" data-tier="3">
+              <div class="ent-head"><span class="ent-name">signatures/*.sig.json</span><span class="ent-count">8 files</span></div>
+              <div class="ent-meta"><span>Boot Integrity Lock</span><span>edge_m4.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>payload.model_id</span><span class="col-t">+ precision (fp32/int8)</span></li>
+                <li><span class="col-n"><span class="kbadge sig">SIG</span>payload.sha256</span><span class="col-t">64-hex digest</span></li>
+                <li><span class="col-n">payload.filename / size</span><span class="col-t">verified &rarr; HTTP 403</span></li>
+                <li><span class="col-n"><span class="kbadge sig">SIG</span>signature_b64</span><span class="col-t">Ed25519 signature</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-dvc" data-id="dvc" data-tier="3">
+              <div class="ent-head"><span class="ent-name">*.pth.dvc</span><span class="ent-count">4 pointers</span></div>
+              <div class="ent-meta"><span>DVC Checkpoint Lock</span><span>dvc_manager.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>outs[0].path</span><span class="col-t">model weight path</span></li>
+                <li><span class="col-n">outs[0].md5</span><span class="col-t">checksum lock</span></li>
+                <li><span class="col-n">outs[0].size</span><span class="col-t">exact byte size</span></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- TIER 4 -->
+        <div class="tier-band">
+          <div class="tier-hdr">
+            <span class="tier-badge t4">Tier 4 &bull; Binary Media, Clinical PDF &amp; Weight Blobs</span>
+            <span class="tier-path">logs/uploads/ &bull; logs/reports/ &bull; *.pth / *_int8.pt</span>
+          </div>
+          <div class="cards-grid-3">
+            <article class="ent" id="ent-uploads" data-id="uploads" data-tier="4">
+              <div class="ent-head"><span class="ent-name">logs/uploads/*</span><span class="ent-count">100 files</span></div>
+              <div class="ent-meta"><span>Photo &amp; XAI Blobs</span><span>app.py / explainability.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>{request_id}.{ext}</span><span class="col-t">raw farm upload</span></li>
+                <li><span class="col-n">{request_id}_gradcam.png</span><span class="col-t">heatmap overlay</span></li>
+                <li><span class="col-n">_orig / _animal / _bg_only</span><span class="col-t">GrabCut masks</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-reports" data-id="reports" data-tier="4">
+              <div class="ent-head"><span class="ent-name">logs/reports/*.pdf</span><span class="ent-count">3 PDFs</span></div>
+              <div class="ent-meta"><span>Clinical Handouts</span><span>pdf_report.py</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n"><span class="kbadge fk">FK</span>Cow_Disease_Report_{id}.pdf</span><span class="col-t">Matplotlib PdfPages</span></li>
+                <li><span class="col-n">embedded image_url + gradcam</span><span class="col-t">visual audit</span></li>
+                <li><span class="col-n">OP-... key + withdrawal</span><span class="col-t">triage rules</span></li>
+              </ul>
+            </article>
+
+            <article class="ent" id="ent-weights" data-id="weights" data-tier="4">
+              <div class="ent-head"><span class="ent-name">*.pth &amp; *_int8.pt</span><span class="ent-count">8 weights</span></div>
+              <div class="ent-meta"><span>Model Checkpoints</span><span>PyTorch / edge_models/</span></div>
+              <ul class="ent-cols">
+                <li><span class="col-n">4&times; FP32 .pth</span><span class="col-t">27.14&ndash;106.21 MB</span></li>
+                <li><span class="col-n">4&times; INT8 _int8.pt</span><span class="col-t">7.16&ndash;26.76 MB</span></li>
+                <li><span class="col-n"><span class="kbadge sig">SIG</span>boot SHA-256 check</span><span class="col-t">fail-closed 403</span></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT INSPECTOR -->
+    <aside class="inspector" id="inspector">
+      <div class="ins-kicker" id="insTier">Tier 1 &bull; Append-Only Operational Log</div>
+      <div class="ins-title" id="insTitle">logs/inference_audit.jsonl</div>
+      <p class="ins-desc" id="insDesc"></p>
+
+      <div class="ins-meta-grid">
+        <div class="im-box"><span>Writer Module</span><strong id="insWriter">-</strong></div>
+        <div class="im-box"><span>Primary / Foreign Keys</span><strong id="insKeys">-</strong></div>
+        <div class="im-box"><span>Current Store Size</span><strong id="insCount">-</strong></div>
+        <div class="im-box"><span>Format &amp; Durability</span><strong id="insFormat">-</strong></div>
+      </div>
+
+      <div class="ins-sec">Schema Fields &amp; Types</div>
+      <table class="ins-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Role / Constraint</th></tr></thead>
+        <tbody id="insFields"></tbody>
+      </table>
+
+      <div class="ins-sec">Verified Record / Structure Sample</div>
+      <pre class="ins-sample" id="insSample"></pre>
+    </aside>
+  </div>
+
+  <section class="footer-callout">
+    <div>
+      <div class="fc-h">Why Append-Only JSONL + Signed JSON Was Used in Thesis 1</div>
+      <p class="fc-p">Running on Python's built-in <code>ThreadingHTTPServer</code> with zero external database dependencies keeps boot-time Ed25519 verification, DVC checkpoint locking, and human-readable audit logs portable on a single workstation. Every inference ties together input EXIF/SHA-256, model lineage, M1 Grad-CAM scores, triage Q&amp;A, and HITL overrides via <code>request_id</code>.</p>
+    </div>
+    <div>
+      <div class="fc-h">Planned Schema Migration for MS Thesis-II (SQLite)</div>
+      <p class="fc-p">As documented in Thesis 1 Section 9 (Weeks 6&ndash;9), Thesis 2 introduces a relational <strong>SQLite</strong> database keyed on <code>animal_id</code> and <code>request_id</code> to support indexed 48-hour recovery follow-ups, farmer-facing data deletion controls, offline field-device caching, and automated <em>Dataset v2</em> retraining queries over logged HITL overrides.</p>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const ENTITIES = {
+        inference: {
+          tier: "Tier 1 • Append-Only Operational Log",
+          title: "logs/inference_audit.jsonl",
+          desc: "Central transaction log for every uploaded cattle photo, capturing input quality rejection (D1), Vision LLM detection, FP32/INT8 4-CNN ensemble scores, Ed25519 operation key, clinical triage state, and HITL escalation flags.",
+          writer: "metadata_logger.py (log_inference_event)",
+          keys: "PK: request_id | FK: animal_id, farm_id",
+          count: "39 records",
+          format: "UTF-8 JSONL (append-only)",
+          fields: [
+            ["request_id", "str", "PK — 12-char UUID linking uploads, triage, M1, HITL, PDF"],
+            ["timestamp_utc", "str", "ISO-8601 UTC execution timestamp"],
+            ["status", "str", "SUCCESS | REJECTED_QUALITY | BLOCKED_TAMPER"],
+            ["operation_identity", "dict", "operation_id, OP-... key, Ed25519 signature, pubkey fingerprint"],
+            ["metadata", "dict", "animal_id, farm_id, image_sha256, image_url, exif"],
+            ["quality / image_calibration", "dict", "resolution, blur_score, brightness, contrast_std"],
+            ["detection", "dict", "has_cow, OnlyCowNoseDetected, OnlyCowFootDetected, has_person"],
+            ["ensemble / int8_ensemble", "dict", "Calibrated probabilities across 4 CNNs (FP32 & INT8)"],
+            ["triage / m1_summary", "dict", "75% gate, disease urgency, shortcut check summary"],
+            ["hitl_required / hitl_reasons", "bool / list", "Routes uncertain or flagged cases to CAIO/Vet queue"]
+          ],
+          sample: `{
+  "request_id": "d206c6a0-3da",
+  "status": "SUCCESS",
+  "operation_identity": {
+    "operation_secret_key": "OP-7C2429AD-E1E77DDD-3F3DBE67",
+    "signing_pubkey_fingerprint": "1a5005718e8ec911"
+  },
+  "metadata": { "animal_id": "COW-T99", "farm_id": "FARM-01", "image_url": "/logs/uploads/d206c6a0-3da.jpg" },
+  "boot_trusted": true,
+  "hitl_required": false,
+  "total_latency_ms": 1142.6
+}`
+        },
+        triage: {
+          tier: "Tier 1 • Append-Only Operational Log",
+          title: "logs/triage_audit.jsonl",
+          desc: "Records completed veterinary triage questionnaire submissions triggered only when the 75%-calibrated confidence gate opens.",
+          writer: "triage_engine.py (log_triage_audit)",
+          keys: "FK: request_id, operation_secret_key",
+          count: "4 records",
+          format: "UTF-8 JSONL (append-only)",
+          fields: [
+            ["request_id", "str", "FK -> inference_audit.jsonl"],
+            ["operation_secret_key", "str", "FK -> OP-... signed token from operation_identity"],
+            ["animal_id / farm_id", "str", "Animal & farm identifiers propagated from upload"],
+            ["predicted_class", "str", "foot_mouth | lumpy_skin | mastitis"],
+            ["confidence", "float", "Calibrated ensemble probability [0..1]"],
+            ["answers", "dict", "{q1, q2, q3} symptom responses (yes / no)"],
+            ["triage_urgency", "str", "Deterministic urgency level (HIGH / MODERATE)"],
+            ["confidence_gate_passed", "bool", "True when >= 75% safety gate is satisfied"]
+          ],
+          sample: `{
+  "timestamp_utc": "2026-12-04T20:38:24.319128+00:00",
+  "request_id": "d206c6a0-3da",
+  "operation_secret_key": "OP-7C2429AD-E1E77DDD-3F3DBE67",
+  "animal_id": "COW-T99",
+  "farm_id": "FARM-01",
+  "predicted_class": "lumpy_skin",
+  "confidence": 0.947607,
+  "answers": { "q1": "no", "q2": "yes", "q3": "yes" },
+  "triage_urgency": "HIGH",
+  "confidence_gate_passed": true
+}`
+        },
+        hitl: {
+          tier: "Tier 1 • Append-Only Operational Log",
+          title: "logs/hitl_decisions.jsonl",
+          desc: "Stores CAIO and veterinarian human-in-the-loop reviews, diagnostic overrides, and rationale notes for uncertain or flagged scans.",
+          writer: "metadata_logger.py (log_hitl_decision)",
+          keys: "FK: request_id",
+          count: "5 records",
+          format: "UTF-8 JSONL (append-only)",
+          fields: [
+            ["request_id", "str", "FK -> inference_audit.jsonl"],
+            ["decision", "str", "APPROVED | OVERRIDDEN | REJECTED"],
+            ["final_label", "str", "Vet-confirmed cattle health class"],
+            ["reviewer_notes", "str", "Free-text clinical rationale"],
+            ["reviewed_at_utc", "str", "ISO-8601 UTC review timestamp"]
+          ],
+          sample: `{
+  "request_id": "test-hitl-001",
+  "decision": "OVERRIDDEN",
+  "final_label": "lumpy_skin",
+  "reviewer_notes": "Vet confirmed lumpy skin nodules",
+  "reviewed_at_utc": "2026-12-04T08:01:14.005065+00:00"
+}`
+        },
+        m1: {
+          tier: "Tier 1 • Append-Only Operational Log",
+          title: "logs/m1_audit.jsonl",
+          desc: "Logs quantitative M1 Grad-CAM + GrabCut background-shortcut counterfactual experiments alongside veterinarian clinical plausibility ratings.",
+          writer: "explainability.py (log_m1_audit)",
+          keys: "PK: audit_id | FK: request_id, model_id",
+          count: "7 records",
+          format: "UTF-8 JSONL (append-only)",
+          fields: [
+            ["audit_id", "str", "PK — unique M1 audit run ID"],
+            ["request_id", "str", "FK -> inference_audit.jsonl & uploads/"],
+            ["model_id / model_version_md5", "str", "FK -> model_lineage.json"],
+            ["orig_conf / animal_only_conf / bg_only_conf", "float", "Counterfactual confidence trio"],
+            ["foreground_focus_pct", "float", "% Grad-CAM energy inside animal mask M_fg"],
+            ["shortcut_verdict", "str", "PASS | WARN_SHORTCUT | BLOCK_SHORTCUT"],
+            ["vet_rating / retraining_record", "str", "Expert plausibility & Dataset v2 flag"],
+            ["gradcam_url", "str", "Relative URI -> /logs/uploads/{id}_gradcam.png"]
+          ],
+          sample: `{
+  "audit_id": "c886f24a-e",
+  "request_id": "b500e36f-6e5",
+  "model_id": "efficientnet_v2_s",
+  "predicted_class": "lumpy_skin",
+  "orig_conf": 0.9898,
+  "animal_only_conf": 0.8454,
+  "bg_only_conf": 0.4419,
+  "foreground_focus_pct": 88.4,
+  "shortcut_verdict": "PASS",
+  "gradcam_url": "/logs/uploads/b500e36f-6e5_gradcam.png"
+}`
+        },
+        lineage: {
+          tier: "Tier 2 • Model Registry & Provenance",
+          title: "cow_disease_app/model_lineage.json",
+          desc: "Master provenance registry rebuilt at startup linking all 4 CNN architectures to Dataset v1 metadata, training hyperparameters, FP32/INT8 hashes, Ed25519 trust state, and LBFGS temperatures.",
+          writer: "lineage.py (build_model_lineage)",
+          keys: "PK: models[].model_id | FK: pub_key_fingerprint",
+          count: "4 model entries",
+          format: "Structured JSON (boot-generated)",
+          fields: [
+            ["generated_at_utc", "str", "Timestamp when startup lineage chain was built"],
+            ["pub_key_fingerprint", "str", "Ed25519 fingerprint (1a5005718e8ec911)"],
+            ["boot_all_trusted", "bool", "True only if 8/8 weights pass boot check"],
+            ["models[].model_id", "str", "PK — efficientnet_v2_s | convnext_tiny | densenet121 | resnet18"],
+            ["models[].dataset / training", "dict", "Dataset v1 (850/214) & optimizer hyperparameters"],
+            ["models[].fp32_artifact / int8_edge_artifact", "dict", "SHA-256 digests, sizes & DVC pointers"],
+            ["models[].calibration", "dict", "Embedded temperature T and ECE delta"]
+          ],
+          sample: `{
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "boot_all_trusted": true,
+  "models": [
+    {
+      "model_id": "efficientnet_v2_s",
+      "name": "EfficientNetV2-S",
+      "calibration": { "applied_T": 1.619 }
+    }
+  ]
+}`
+        },
+        calibcfg: {
+          tier: "Tier 2 • Runtime Calibration Config",
+          title: "cow_disease_app/calibration_config.json",
+          desc: "Lightweight key-value lookup storing fitted LBFGS scalar temperatures T used at inference time for Softmax(z / T) probability scaling.",
+          writer: "fit_calibration.py / read by calibration.py",
+          keys: "PK/FK: model_id -> float",
+          count: "4 key-value pairs",
+          format: "Flat JSON dictionary",
+          fields: [
+            ["efficientnet_v2_s", "float", "1.619 (lowers ECE 0.0866 -> 0.0632)"],
+            ["convnext_tiny", "float", "1.044 (lowers ECE 0.0569 -> 0.0490)"],
+            ["densenet121", "float", "1.230 (lowers ECE 0.0500 -> 0.0398)"],
+            ["resnet18", "float", "1.568 (lowers ECE 0.0843 -> 0.0618)"]
+          ],
+          sample: `{
+  "efficientnet_v2_s": 1.619,
+  "convnext_tiny": 1.044,
+  "densenet121": 1.230,
+  "resnet18": 1.568
+}`
+        },
+        calibrep: {
+          tier: "Tier 2 • Offline Calibration Audit",
+          title: "cow_disease_app/calibration_report.json",
+          desc: "Stores validation accuracy (Top-1/2/3), NLL before/after, and ECE before/after LBFGS fitting across all 214 Dataset v1 validation samples.",
+          writer: "fit_calibration.py",
+          keys: "FK: models[].model",
+          count: "4 model rows (n=214)",
+          format: "Structured JSON",
+          fields: [
+            ["val_dir / num_samples", "str / int", "Dataset v1 validation path (214 images)"],
+            ["classes", "list[str]", "['foot_mouth', 'healthy', 'lumpy_skin', 'mastitis']"],
+            ["models[].optimal_T_raw / applied_T", "float", "LBFGS optimized scalar temperatures"],
+            ["models[].top1_acc / top2_acc / top3_acc", "float", "Validation accuracy metrics"],
+            ["models[].nll_before / nll_after", "float", "Negative Log-Likelihood improvement"],
+            ["models[].ece_before / ece_after", "float", "Expected Calibration Error improvement"]
+          ],
+          sample: `{
+  "num_samples": 214,
+  "classes": ["foot_mouth", "healthy", "lumpy_skin", "mastitis"],
+  "models": [
+    {
+      "model": "EfficientNetV2-S",
+      "applied_T": 1.619,
+      "top1_acc": 0.9019,
+      "ece_before": 0.0866,
+      "ece_after": 0.0632
+    }
+  ]
+}`
+        },
+        m4rep: {
+          tier: "Tier 2 • Edge Quantization Benchmark",
+          title: "cow_disease_app/edge_models/m4_report.json",
+          desc: "Captures FP32-vs-INT8 per-channel quantization benchmarks, compression ratios, per-class parity checks, and prediction agreement percentages.",
+          writer: "edge_m4.py",
+          keys: "FK: models[].model_id, pub_key_fingerprint",
+          count: "4 model parity records",
+          format: "Structured JSON",
+          fields: [
+            ["quant_scheme", "str", "symmetric per-channel int8 ([-127, 127])"],
+            ["fp32_mb / int8_mb", "float", "File sizes before and after quantization"],
+            ["size_reduction_pct", "float", "73.6% to 74.9% checkpoint compression"],
+            ["fp32_acc / int8_acc / acc_delta", "float", "Accuracy parity validation"],
+            ["prediction_agreement_pct", "float", "99.07% to 100.0% label agreement"],
+            ["mean_prob_diff / max_prob_diff", "float", "Probability divergence diagnostics"]
+          ],
+          sample: `{
+  "num_samples": 214,
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "models": [
+    {
+      "model_id": "densenet121",
+      "fp32_mb": 27.14,
+      "int8_mb": 7.16,
+      "size_reduction_pct": 73.6,
+      "prediction_agreement_pct": 99.07
+    }
+  ]
+}`
+        },
+        keys: {
+          tier: "Tier 3 • Cryptographic Root Keys",
+          title: "cow_disease_app/keys/model_signing_*.pem",
+          desc: "Asymmetric Ed25519 keypair anchoring weight integrity checks at boot, live tamper blocking, and per-operation clinical PDF signing (OP-... tokens).",
+          writer: "edge_m4.py (ensure_signing_keys)",
+          keys: "PK: pub_key_fingerprint (1a5005718e8ec911)",
+          count: "2 PEM files",
+          format: "PKCS8 Private / SubjectPublicKeyInfo PEM",
+          fields: [
+            ["model_signing_private.pem", "PEM", "Signs .sig.json manifests and OP-... tokens"],
+            ["model_signing_public.pem", "PEM", "Verifies all 8 weights at boot (fail-closed HTTP 403)"],
+            ["pub_key_fingerprint", "str", "Short SHA-256 ID: 1a5005718e8ec911"]
+          ],
+          sample: `Public Key Fingerprint: 1a5005718e8ec911
+Used by:
+- edge_m4.py (boot verification of 8/8 weights)
+- metadata_logger.py (signing OP-... operation tokens)
+- model_lineage.json (provenance root)`
+        },
+        sigs: {
+          tier: "Tier 3 • Signed Weight Manifests",
+          title: "cow_disease_app/edge_models/signatures/{model}_{precision}.sig.json",
+          desc: "Detached Ed25519 signature and SHA-256 checksum manifests for all 4 FP32 checkpoints and 4 INT8 edge models. Any byte mismatch triggers HTTP 403 fail-closed blocking.",
+          writer: "edge_m4.py (sign_model_file / verify_all_weights)",
+          keys: "FK: model_id, pub_key_fingerprint, payload.sha256",
+          count: "8 manifests (4 FP32 + 4 INT8)",
+          format: "Signed JSON manifest",
+          fields: [
+            ["algorithm", "str", "Ed25519"],
+            ["pub_key_fingerprint", "str", "FK -> keys/model_signing_public.pem"],
+            ["payload.model_id / precision", "str", "Model ID + 'fp32' or 'int8'"],
+            ["payload.filename / size_bytes", "str / int", "Target binary weight file & exact bytes"],
+            ["payload.sha256", "str", "SHA-256 digest of target binary"],
+            ["signature_b64", "str", "Base64 Ed25519 signature over canonical payload"]
+          ],
+          sample: `{
+  "algorithm": "Ed25519",
+  "pub_key_fingerprint": "1a5005718e8ec911",
+  "payload": {
+    "model_id": "efficientnet_v2_s",
+    "precision": "int8",
+    "filename": "efficientnet_v2_s_int8.pt",
+    "sha256": "...",
+    "size_bytes": 21204112
+  },
+  "signature_b64": "..."
+}`
+        },
+        dvc: {
+          tier: "Tier 3 • DVC Version Pointers",
+          title: "cow_disease_app/*.pth.dvc",
+          desc: "Data Version Control pointer manifests locking each FP32 model weight file to its MD5 hash and byte length for reproducible checkpoint tracking.",
+          writer: "dvc_manager.py",
+          keys: "FK: outs[0].path, md5",
+          count: "4 .pth.dvc pointer files",
+          format: "YAML DVC pointer",
+          fields: [
+            ["outs[0].md5", "str", "MD5 content hash of the .pth model binary"],
+            ["outs[0].size", "int", "Exact file size in bytes"],
+            ["outs[0].path", "str", "Relative checkpoint filename"]
+          ],
+          sample: `outs:
+- md5: 7087a9fa0d5d...
+  size: 81654210
+  path: efficientnet_v2_s_cow_disease_model.pth`
+        },
+        uploads: {
+          tier: "Tier 4 • Binary Media Store",
+          title: "cow_disease_app/logs/uploads/*",
+          desc: "Stores uploaded farm cattle photos keyed by request_id alongside derived Grad-CAM overlays and GrabCut animal_only / background_only counterfactual images.",
+          writer: "app.py & explainability.py",
+          keys: "FK: {request_id}",
+          count: "100 image files",
+          format: "PNG / JPG raster blobs",
+          fields: [
+            ["{request_id}.{ext}", "blob", "Original uploaded farm photo"],
+            ["{request_id}_gradcam.png", "blob", "Final-conv Grad-CAM heatmap overlay"],
+            ["{request_id}_orig.png", "blob", "Standardized 224x224 input crop"],
+            ["{request_id}_animal_only.png", "blob", "Foreground isolated via GrabCut / ellipse"],
+            ["{request_id}_bg_only.png", "blob", "Foreground zeroed to test Clever Hans shortcuts"]
+          ],
+          sample: `Referenced by URI in JSONL logs:
+- inference_audit.jsonl -> metadata.image_url: "/logs/uploads/b500e36f-6e5.png"
+- m1_audit.jsonl        -> gradcam_url:        "/logs/uploads/b500e36f-6e5_gradcam.png"`
+        },
+        reports: {
+          tier: "Tier 4 • Clinical PDF Reports",
+          title: "cow_disease_app/logs/reports/Cow_Disease_Report_{id}.pdf",
+          desc: "Printable multi-section veterinary triage handouts generated via Matplotlib PdfPages containing uploaded photos, Grad-CAM heatmaps, OP-... signed tokens, biosecurity instructions, and milk/meat withdrawal alerts.",
+          writer: "pdf_report.py (generate_diagnostic_pdf)",
+          keys: "FK: request_id",
+          count: "3 PDF reports",
+          format: "Binary PDF (Matplotlib PdfPages)",
+          fields: [
+            ["Cow_Disease_Report_{request_id}.pdf", "PDF", "Linked 1-to-1 with inference & triage request_id"],
+            ["Embedded Visuals", "PNG", "Original photo + Grad-CAM overlay"],
+            ["Clinical & Auth Header", "text", "OP-... secret key, confidence gate, withdrawal warning"]
+          ],
+          sample: `Existing generated files:
+- Cow_Disease_Report_242fdd20-4c2.pdf
+- Cow_Disease_Report_de61a959-2fd.pdf
+- Cow_Disease_Report_de61a959-2fd_low.pdf`
+        },
+        weights: {
+          tier: "Tier 4 • PyTorch Binary Checkpoints",
+          title: "*.pth (FP32) & edge_models/*_int8.pt (INT8)",
+          desc: "Eight binary neural network weight files covering EfficientNetV2-S, ConvNeXt-Tiny, DenseNet-121, and ResNet-18 at both full 32-bit precision and per-channel INT8 edge precision.",
+          writer: "Kaggle Notebooks (FP32) / edge_m4.py (INT8)",
+          keys: "Verified by signatures/*.sig.json & *.pth.dvc",
+          count: "8 checkpoint binaries",
+          format: "PyTorch .pth / Quantized .pt",
+          fields: [
+            ["4x FP32 .pth", "binary", "27.14 MB (DenseNet-121) to 106.21 MB (ConvNeXt-Tiny)"],
+            ["4x INT8 _int8.pt", "binary", "7.16 MB (DenseNet-121) to 26.76 MB (ConvNeXt-Tiny)"],
+            ["Boot Trust Lock", "check", "SHA-256 verified against .sig.json at startup"]
+          ],
+          sample: `INT8 Edge Directory (cow_disease_app/edge_models/):
+- efficientnet_v2_s_int8.pt  (20.22 MB)
+- convnext_tiny_int8.pt      (26.76 MB)
+- densenet121_int8.pt        ( 7.16 MB)
+- resnet18_int8.pt           (10.74 MB)`
+        }
+      };
+
+      const RELATIONS = [
+        { from: "ent-inference", to: "ent-triage", type: "req", label: "request_id + OP-...", exit: "right", enter: "left" },
+        { from: "ent-inference", to: "ent-hitl", type: "req", label: "request_id (1:N)", exit: "top", enter: "top", curve: -22 },
+        { from: "ent-inference", to: "ent-m1", type: "req", label: "request_id (1:N)", exit: "bottom", enter: "bottom", curve: 22 },
+        { from: "ent-m1", to: "ent-lineage", type: "model", label: "model_id", exit: "bottom", enter: "top" },
+        { from: "ent-lineage", to: "ent-calibcfg", type: "model", label: "model_id", exit: "right", enter: "left" },
+        { from: "ent-lineage", to: "ent-calibrep", type: "model", label: "model", exit: "bottom", enter: "bottom", curve: 22 },
+        { from: "ent-lineage", to: "ent-m4rep", type: "model", label: "model_id", exit: "top", enter: "top", curve: -20 },
+        { from: "ent-keys", to: "ent-sigs", type: "crypto", label: "Ed25519 sign/verify", exit: "right", enter: "left" },
+        { from: "ent-keys", to: "ent-lineage", type: "crypto", label: "1a5005718e8ec911", exit: "top", enter: "bottom" },
+        { from: "ent-sigs", to: "ent-weights", type: "crypto", label: "SHA-256 lock (8/8)", exit: "bottom", enter: "top" },
+        { from: "ent-dvc", to: "ent-weights", type: "crypto", label: "MD5 pointer", exit: "bottom", enter: "top" },
+        { from: "ent-inference", to: "ent-uploads", type: "blob", label: "image_url", exit: "left", enter: "left", curve: -36 },
+        { from: "ent-m1", to: "ent-uploads", type: "blob", label: "gradcam_url", exit: "right", enter: "top", curve: 30 },
+        { from: "ent-inference", to: "ent-reports", type: "blob", label: "Report_{id}.pdf", exit: "bottom", enter: "top" }
+      ];
+
+      const COLORS = {
+        req: "#0D9488",
+        model: "#0077C8",
+        crypto: "#DC2626",
+        blob: "#D97706"
+      };
+
+      let activeFilter = "all";
+
+      function anchor(el, side, wrapRect) {
+        const r = el.getBoundingClientRect();
+        const cx = r.left - wrapRect.left + r.width / 2;
+        const cy = r.top - wrapRect.top + r.height / 2;
+        if (side === "top") return { x: cx, y: r.top - wrapRect.top };
+        if (side === "bottom") return { x: cx, y: r.bottom - wrapRect.top };
+        if (side === "left") return { x: r.left - wrapRect.left, y: cy };
+        return { x: r.right - wrapRect.left, y: cy };
+      }
+
+      function drawConnections() {
+        const wrap = document.getElementById("canvasWrap");
+        const svg = document.getElementById("erdSvg");
+        const wRect = wrap.getBoundingClientRect();
+        svg.setAttribute("viewBox", `0 0 ${wRect.width} ${wRect.height}`);
+
+        let defs = `<defs>`;
+        for (const [t, col] of Object.entries(COLORS)) {
+          defs += `<marker id="arr-${t}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${col}"/></marker>`;
+        }
+        defs += `</defs>`;
+
+        const involved = new Set();
+        let paths = "";
+
+        RELATIONS.forEach((rel) => {
+          const visible = activeFilter === "all" || rel.type === activeFilter;
+          const a = anchor(document.getElementById(rel.from), rel.exit, wRect);
+          const b = anchor(document.getElementById(rel.to), rel.enter, wRect);
+          if (visible) {
+            involved.add(rel.from);
+            involved.add(rel.to);
+          }
+
+          let d = "";
+          if (rel.curve) {
+            const mx = (a.x + b.x) / 2;
+            const my = (a.y + b.y) / 2 + rel.curve;
+            d = `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+          } else {
+            const dx = (b.x - a.x) * 0.4;
+            const dy = (b.y - a.y) * 0.4;
+            const c1x = (rel.exit === "left" || rel.exit === "right") ? a.x + dx : a.x;
+            const c1y = (rel.exit === "top" || rel.exit === "bottom") ? a.y + dy : a.y;
+            const c2x = (rel.enter === "left" || rel.enter === "right") ? b.x - dx : b.x;
+            const c2y = (rel.enter === "top" || rel.enter === "bottom") ? b.y - dy : b.y;
+            d = `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+          }
+
+          const op = visible ? "0.88" : "0.10";
+          const sw = visible ? "2.1" : "1.2";
+          const col = COLORS[rel.type];
+          paths += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-opacity="${op}" marker-end="url(#arr-${rel.type})" />`;
+
+          if (visible && activeFilter !== "all") {
+            const lx = (a.x + b.x) / 2;
+            const ly = (a.y + b.y) / 2 + (rel.curve ? rel.curve * 0.55 : 0);
+            const tw = rel.label.length * 6.1 + 10;
+            paths += `<rect x="${(lx - tw / 2).toFixed(1)}" y="${(ly - 9).toFixed(1)}" width="${tw.toFixed(1)}" height="17" rx="4" fill="#FFFFFF" stroke="${col}" stroke-width="1"/>`;
+            paths += `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${col}">${rel.label}</text>`;
+          }
+        });
+
+        svg.innerHTML = defs + paths;
+
+        document.querySelectorAll(".ent").forEach((card) => {
+          if (activeFilter === "all") {
+            card.classList.remove("dimmed");
+          } else {
+            card.classList.toggle("dimmed", !involved.has(card.id));
+          }
+        });
+      }
+
+      function selectEntity(key) {
+        const data = ENTITIES[key];
+        if (!data) return;
+        document.querySelectorAll(".ent").forEach((c) => c.classList.toggle("selected", c.dataset.id === key));
+        document.getElementById("insTier").textContent = data.tier;
+        document.getElementById("insTitle").textContent = data.title;
+        document.getElementById("insDesc").textContent = data.desc;
+        document.getElementById("insWriter").textContent = data.writer;
+        document.getElementById("insKeys").textContent = data.keys;
+        document.getElementById("insCount").textContent = data.count;
+        document.getElementById("insFormat").textContent = data.format;
+        document.getElementById("insFields").innerHTML = data.fields
+          .map(([f, t, r]) => `<tr><td><code>${f}</code></td><td>${t}</td><td>${r}</td></tr>`)
+          .join("");
+        document.getElementById("insSample").textContent = data.sample;
+      }
+
+      document.querySelectorAll(".ent").forEach((card) => {
+        card.addEventListener("click", () => selectEntity(card.dataset.id));
+      });
+
+      document.querySelectorAll(".fbtn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".fbtn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeFilter = btn.dataset.filter;
+          drawConnections();
+        });
+      });
+
+      window.addEventListener("resize", drawConnections);
+      selectEntity("inference");
+      requestAnimationFrame(() => drawConnections());
+    })();
+  </script>
+</body>
+</html>

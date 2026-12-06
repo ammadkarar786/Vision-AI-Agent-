@@ -1,0 +1,49 @@
+\section{Tools and Technologies}
+
+This section lists the programming languages, deep-learning libraries, security tooling, platforms, and hardware actually used to build and test the system in Thesis~1, alongside components planned for Thesis~2 field deployment. Table~\ref{tab:tools_tech} gives the role and technical reason behind each selection.
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\caption{Software, Hardware, and Platform Stack Used in Thesis~1 and Planned for Thesis~2}
+\label{tab:tools_tech}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Category} & \textbf{Tool / Technology} & \textbf{Purpose / Justification} \\
+\midrule
+Languages & Python~3.14.7 & Core language for model inference, calibration, shortcut checks, crypto verification, and local APIs. \\
+\midrule
+Languages & HTML5, CSS3, JavaScript & Browser interface for diagnostic uploads, guidelines, tamper simulator, and veterinarian HITL review. \\
+\midrule
+Deep Learning & PyTorch~2.13.0+cpu \& TorchVision~0.28.0 & Loads and evaluates EfficientNetV2-S, ConvNeXt-Tiny, DenseNet-121, and ResNet-18 (FP32 and INT8). \\
+\midrule
+Computer Vision & OpenCV (\texttt{cv2})~5.0.0 & Runs D1 Laplacian blur and exposure checks, Grad-CAM colormaps, and GrabCut foreground masking. \\
+\midrule
+Imaging \& Arrays & Pillow~12.3.0 \& NumPy~2.5.2 & Handles image decoding, EXIF tag extraction, resizing, and tensor preprocessing across modules. \\
+\midrule
+Security & \texttt{cryptography}~50.0.2 (Ed25519) \& \texttt{hashlib} & Computes SHA-256 digests, signs all 8 weights, blocks tampered files (HTTP~403), and signs \texttt{OP-...} keys. \\
+\midrule
+Clinical Reports & Matplotlib~3.11.1 (\texttt{Agg} / \texttt{PdfPages}) & Renders headless inline clinical PDF handouts with cattle photos, heatmaps, and withdrawal warnings. \\
+\midrule
+Web Backend & Python \texttt{ThreadingHTTPServer} & Serves REST endpoints and JSONL audit files cleanly with zero external server framework overhead. \\
+\midrule
+Charts & Chart.js~4.4.3 & Draws interactive accuracy, calibration, and benchmark comparison plots in the browser dashboard. \\
+\midrule
+Pre-Screening & OpenAI-Compatible Vision LLM API & Optional anatomy check detecting cattle presence, close-up muzzles or hooves, and bystander humans. \\
+\midrule
+Versioning & Git, GitHub \& DVC (\texttt{.dvc}, \texttt{dvc.yaml}) & Tracks source code, verifies MD5 checkpoint pointers, and preserves Dataset~v1 model provenance. \\
+\midrule
+Training Cloud & Kaggle Notebooks (GPU) & Trains all four CNN checkpoints reproducibly in 1.8--14.5~min per run and mirrors Dataset~v1. \\
+\midrule
+Local Hardware & Windows~11 Workstation (CPU) & Runs LBFGS calibration, M1 GrabCut auditing, M4 INT8 parity checks, PDF export, and local server tests. \\
+\midrule
+Documentation & LaTeX (\texttt{mathptmx}, TikZ, \texttt{IEEEtran}) & Typesets the Times New Roman 12~pt Thesis~1 report, vector architecture figures, and IEEE citations. \\
+\midrule
+Planned (Thesis~2) & ONNX Runtime / Mobile Edge \& SQLite & Planned for Thesis~2 offline farm latency benchmarks, 48-hour recovery tracking, and Dataset~v2 updates. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Overall, keeping the local stack limited to standard Python libraries, PyTorch, OpenCV, and lightweight browser code simplifies reproducibility during Thesis~1 while making it straightforward to package quantized INT8 checkpoints onto farm edge devices in Thesis~2.

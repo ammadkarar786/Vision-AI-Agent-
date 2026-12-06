@@ -1,0 +1,53 @@
+\section{Scope of the Study}
+
+This section defines the boundaries of the Thesis~1 study across data, models, target users, platforms, security threats, and time limits. It separates the empirical pipeline and web software completed during Thesis~1 from the clinical field work planned for Thesis~2, and states the core assumptions and practical constraints behind the current evaluation.
+
+\subsection{In Scope}
+
+To answer Research Questions~1 to~6 defined in Section~3, the following components, technologies, user groups, and threat protections are included inside the Thesis~1 study and its supporting local platform (\texttt{cow\_disease\_app}):
+
+\begin{itemize}
+    \item \textbf{Dataset and Target Disease Classes:} Retrospective evaluation using Dataset~v1 (\emph{Image-based-cow-disease-detection}, containing 1,064 labeled RGB cattle images split into 850 training and 214 validation samples) across four health classes: \texttt{foot\_mouth} (Foot-and-Mouth Disease), \texttt{healthy}, \texttt{lumpy\_skin} (Lumpy Skin Disease), and \texttt{mastitis} \cite{sahilsinha_dataset}.
+
+    \item \textbf{Multi-Model Classification and Benchmark Metrics:} Training and side-by-side benchmarking of four PyTorch convolutional architectures---EfficientNetV2-S \cite{tan2021efficientnetv2}, ConvNeXt-Tiny \cite{liu2022convnext}, DenseNet-121 \cite{huang2017densenet}, and ResNet-18 \cite{he2016resnet}---measured via Top-1 Accuracy, Balanced Accuracy, Macro F1, ROC-AUC, Matthews Correlation Coefficient (MCC), Cohen's Kappa, Log Loss, Expected Calibration Error (ECE), training curves, confusion matrices, ROC/PR curves, per-class metrics, and misclassified sample galleries.
+
+    \item \textbf{Input Quality Filtering and Probability Calibration:} Automated pre-screening before inference using the D1 OpenCV quality gate (\texttt{quality\_check.py}: minimum resolution of $224 \times 224$ pixels, Laplacian blur variance $\ge 100.0$, and grayscale brightness between 30.0 and 230.0) and Vision LLM subject/body-part verification (\texttt{llm\_detector.py}: checking full cow presence, partial body parts, close-up nose/muzzle, close-up foot/hoof, or human presence). Post-hoc LBFGS temperature scaling (\texttt{calibration.py}, \texttt{fit\_calibration.py}) fitted on the 214-image validation set is also in scope \cite{guo2017calibration}.
+
+    \item \textbf{Visual Explainability and Shortcut Auditing (M1):} Class-specific Grad-CAM heatmaps extracted from the final convolutional layer of each model, paired with OpenCV GrabCut foreground/background segmentation (\texttt{explainability.py}, logged in \texttt{m1\_audit.jsonl}) to test whether predictions focus on cattle lesions rather than barn or background cues \cite{selvaraju2017gradcam,achour2020cows}.
+
+    \item \textbf{Edge Quantization, Provenance, and Threat Model (M4):} Symmetric per-channel INT8 weight quantization (\texttt{edge\_m4.py}) with FP32-versus-INT8 per-class parity checks; Ed25519 digital signatures and SHA-256 checksums for all eight model files (4~FP32 and 4~INT8) verified at boot with fail-closed \texttt{HTTP 403} blocking; an interactive tamper-simulation selector covering all models and precisions; DVC \texttt{.pth.dvc} pointer and MD5 verification (\texttt{dvc\_manager.py}); and Dataset~v1 provenance tracking (\texttt{lineage.py}, \texttt{model\_lineage.json}). The in-scope security threat model specifically targets offline or on-device weight tampering, blurry or non-cattle uploads, overconfident predictions on uncertain inputs, and untraceable clinical recommendations \cite{ozden2026governance}.
+
+    \item \textbf{Confidence-Gated Clinical Triage, PDF Reports, and Audit Logs:} A deterministic veterinary triage protocol gated at 75\% calibrated confidence (\texttt{triage\_engine.py}) with three disease-specific symptom questions for FMD, LSD, and Mastitis, urgency levels, separated farm biosecurity/first-aid vs.\ veterinarian-only prescription steps, mandatory milk and meat withdrawal warnings, Ed25519-signed per-operation keys (\texttt{OP-...}), EXIF/SHA-256 inference logging (\texttt{metadata\_logger.py}, \texttt{inference\_audit.jsonl}, \texttt{triage\_audit.jsonl}), and inline printable PDF clinical reports (\texttt{pdf\_report.py}) \cite{dimplegowda2026cattle,alhalangy2026governance}.
+
+    \item \textbf{Web Platform, User Groups, and Governance Alignment:} A local browser-based clinical workstation (\texttt{app.py} built on Python \texttt{ThreadingHTTPServer}, PyTorch, OpenCV, Matplotlib, and Chart.js) offering five views---Cow Disease Diagnosis, Model Benchmark \& Accuracy, Audit Logs \& Vet Review, Visual Explainability (Grad-CAM), and Edge Compression \& Security---along with a theme toggle, detail inspector modal, and CAIO/veterinarian human-in-the-loop (HITL) override log (\texttt{hitl\_decisions.jsonl}). Target user groups are livestock/dairy farmers, field veterinarians, and AI governance researchers or auditors. All system controls are mapped to NIST AI RMF~1.0 and ISO/IEC~42001:2023 \cite{nist2023airmf,iso2023ai42001} within the Thesis~1 timeframe.
+\end{itemize}
+
+\subsection{Out of Scope}
+
+To keep Thesis~1 focused and achievable within the approved academic period, the following topics and extensions are excluded from the current work:
+
+\begin{itemize}
+    \item \textbf{Other Animal Species and Unlisted Cattle Disorders:} Livestock species other than cattle (such as sheep, goats, poultry, or swine) and cattle conditions outside the four Dataset~v1 classes (including lameness, ketosis, tuberculosis, or non-visual subclinical mastitis without surface signs).
+
+    \item \textbf{Autonomous Veterinary Diagnosis and Drug Prescribing:} Replacing a licensed veterinarian, calculating animal-weight drug dosages automatically, or issuing legally binding prescriptions.
+
+    \item \textbf{Prospective Multi-Farm Trials and Lab Confirmation (Thesis~2):} Collecting new field images across external farms, running dual-veterinarian consensus labeling, performing PCR laboratory ground-truthing, and conducting formal farmer usability surveys such as System Usability Scale (SUS) scoring \cite{dimplegowda2026cattle,shafiq2026livestock}. These activities belong to Objective~7 in Thesis~2.
+
+    \item \textbf{Longitudinal Follow-Up and Dataset~v2 Retraining (Thesis~2):} Linking repeat animal visits by Animal~ID for 48-hour recovery tracking, building farmer self-service record deletion tools, and automating Dataset~v2 model retraining from logged HITL overrides \cite{li2026zhinong,anidu2021governance}. These form Objective~8 in Thesis~2.
+
+    \item \textbf{Native Mobile Apps, Cloud SaaS Hosting, and Wearable Sensors:} Building native Android or iOS apps, deploying multi-tenant cloud authentication, compiling models for mobile NPU runtimes, or integrating physical barn sensors such as RFID collars, neck accelerometers, or thermal cameras \cite{achour2020cows}.
+
+    \item \textbf{Out-of-Scope Security Threats:} Protecting against public internet distributed denial-of-service (DDoS) attacks, cloud server penetration, physical side-channel attacks on hardware key enclaves, or white-box adversarial gradient perturbation defenses.
+\end{itemize}
+
+\subsection{Assumptions and Constraints}
+
+The results reported in Thesis~1 depend on several methodological assumptions and practical resource constraints:
+
+\begin{itemize}
+    \item \textbf{Key Assumptions:} First, the labels in Dataset~v1 are treated as an acceptable initial baseline for comparing architectures, calibration, and quantization parity before prospective veterinary verification in Thesis~2. Second, users upload clear, close-range RGB photographs showing the affected anatomy (mouth, hooves, skin nodules, or udder) so that visual screening applies properly. Third, field users read and respect the mandatory veterinary disclaimer and antibiotic/NSAID withdrawal warnings rather than treating screening scores as final diagnoses. Fourth, the local Ed25519 private signing key in the prototype directory is assumed to remain protected from unauthorized local access during controlled testing.
+
+    \item \textbf{Dataset Constraints:} Dataset~v1 is modest in size (1,064 images total) and does not provide farm-level metadata, breed splits, season tags, or PCR laboratory confirmation \cite{sahilsinha_dataset,rao2026cattle}. Because both training and validation splits come from the same public source, generalization across completely unseen geographic regions cannot yet be claimed from Thesis~1 numbers alone \cite{dimplegowda2026cattle}.
+
+    \item \textbf{Technical and Operational Constraints:} Model benchmarking, local server execution, and PDF generation run on a single Windows workstation rather than low-end farm smartphones. Optional cow and body-part filtering in \texttt{llm\_detector.py} depends on external Vision LLM API availability when enabled, and persistent records are stored in local append-only JSONL files rather than an enterprise relational database. Finally, the fixed duration of Thesis~1 restricts clinical rule verification to deterministic rule testing rather than live field deployment.
+\end{itemize}

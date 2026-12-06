@@ -1,0 +1,61 @@
+\section{MS Thesis-II Goals}
+
+While Thesis~1 established an empirically calibrated, explainable, and cryptographically signed visual screening baseline on Dataset~v1, MS Thesis-II will move evaluation out of the controlled workspace onto real farms. Specifically, next semester completes Objectives~7 and~8 from Section~3: collecting unseen multi-farm field images, benchmarking against licensed veterinary diagnoses and laboratory PCR testing, measuring farmer usability, and closing the longitudinal Animal~ID recovery and Dataset~v2 retraining loop.
+
+Table~\ref{tab:thesis2_plan} sets out a realistic 16-week execution schedule organized into six milestones with concrete research and software deliverables.
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\caption{Sixteen-Week MS Thesis-II Work Plan, Milestones, and Deliverables}
+\label{tab:thesis2_plan}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm} l >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Phase / Milestone} & \textbf{Timeline} & \textbf{Deliverable} \\
+\midrule
+Phase~1: Ethics, Farm Partnerships \& Labeling Protocol & Weeks~1--2 & Farm consent forms, standardized smartphone capture guide, and dual-veterinarian plus PCR ground-truth rubric. \\
+\midrule
+Phase~2: Prospective Multi-Farm Field Data Collection & Weeks~3--6 & Unseen field cattle image set across multiple barns, breeds, and lighting conditions annotated by two veterinarians with PCR confirmation on unclear cases \cite{dimplegowda2026cattle,shafiq2026livestock}. \\
+\midrule
+Phase~3: Edge Packaging \& Longitudinal Extensions & Weeks~6--9 & Offline ONNX/INT8 latency and memory benchmark, SQLite Animal~ID 48-hour recovery tracking, simplified farmer Care Mode, and data-deletion controls \cite{li2026zhinong,anidu2021governance}. \\
+\midrule
+Phase~4: Dataset~v2 Retraining \& Governance Re-Audit & Weeks~9--11 & DVC-tracked Dataset~v2 model update using logged HITL vet overrides, re-fitted LBFGS temperature calibration, M1 shortcut re-audit, and Ed25519-signed INT8~v2 weights. \\
+\midrule
+Phase~5: Clinical Agreement \& Farmer Usability Study & Weeks~12--13 & External validation report measuring AI-versus-veterinarian/PCR agreement (target $\ge 90\%$), inter-rater Cohen's Kappa, subgroup parity, and System Usability Scale (SUS) scores. \\
+\midrule
+Phase~6: MS Thesis-II Final Writing \& Defense & Weeks~14--16 & Complete MS Thesis-II manuscript, reproducible code and DVC artifact bundle, NIST AI RMF and ISO/IEC~42001 compliance dossier, and defense presentation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Expected Final Contribution.} Upon completion of MS Thesis-II, the thesis will contribute an empirically field-validated, governance-by-design cattle screening and clinical triage framework. It combines a calibrated multi-CNN ensemble, automated Grad-CAM and GrabCut shortcut checks, Ed25519-protected INT8 edge deployment, and deterministic veterinary triage with real-world veterinary consensus, PCR benchmarking, and farmer usability evidence---directly bridging technical computer vision models and responsible agricultural AI standards \cite{alhalangy2026governance,ozden2026governance,dimplegowda2026cattle}.
+
+\subsection{Risks and Mitigation}
+
+Moving from curated images to live farm validation introduces biological, environmental, and operational risks. Table~\ref{tab:thesis2_risks} summarizes the five primary risks expected in MS Thesis-II alongside practical mitigation plans.
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\caption{Key Risks and Mitigation Plans for MS Thesis-II Field Execution}
+\label{tab:thesis2_risks}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm} l >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Key Risk} & \textbf{Severity} & \textbf{Mitigation Plan} \\
+\midrule
+Limited access to active FMD or LSD outbreaks and PCR lab kits & High & Partner early in Weeks~1--2 with regional veterinary clinics and teaching hospitals; evaluate both natural outbreak cases and archived confirmed clinical referrals \cite{shafiq2026livestock}. \\
+\midrule
+Domain shift accuracy drop on unseen farms, lighting, and local cattle breeds & High & Enforce the D1 quality gate during field capture, collect diverse barn angles, calibrate thresholds on an initial pilot batch, and fine-tune Dataset~v2 with GrabCut background augmentation \cite{achour2020cows,dimplegowda2026cattle}. \\
+\midrule
+Mobile latency spikes or offline areas blocking Vision LLM filtering & Medium & Benchmark ONNX/INT8 models locally without network calls, rely on deterministic OpenCV D1 checks offline, and support deferred sync for advisory logs \cite{dimplegowda2026cattle}. \\
+\midrule
+Farmer digital literacy barriers or incomplete SUS / recovery follow-ups & Medium & Deploy simplified local-language Care Mode prompts, use visual lesion framing cues, and collect 48-hour Animal~ID follow-ups with visiting veterinary assistants \cite{li2026zhinong}. \\
+\midrule
+Exposure of farm locations, animal records, or Ed25519 signing keys & Medium & Strip GPS coordinates from EXIF uploads, isolate Dataset~v2 storage, provide farmer delete-my-record controls, and keep private signing keys offline from field devices \cite{anidu2021governance,ozden2026governance}. \\
+\bottomrule
+\end{tabularx}
+\end{table}

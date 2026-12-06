@@ -8,35 +8,53 @@
 \usepackage{setspace}
 \usepackage{cite}
 \usepackage{graphicx}
+\usepackage{titlesec}
+\usepackage{enumitem}
 \usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{tabularx}
 \usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shadows,shapes.geometric,fit,backgrounds}
 \usepackage{url}
-\usepackage[hidelinks]{hyperref}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
 
 \onehalfspacing
 
 \begin{document}
 
+% ---------------- TITLE PAGE ----------------
 \begin{titlepage}
-    \centering
-    \vspace*{1.5cm}
+\centering
+\vspace*{1cm}
+{\LARGE \textbf{NATIONAL UNIVERSITY OF COMPUTER\\ AND EMERGING SCIENCES}}\\[0.5cm]
+{\large \textbf{Karachi Campus}}\\[0.2cm]
+{\large \textbf{Department of Data Science}}\\[1.5cm]
 
-    {\LARGE \textbf{Thesis 1 Final Report} \par}
-    \vspace{0.8cm}
-    {\Large \textbf{Trustworthy Multi-Model Visual Screening and Clinical Triage for Cattle Diseases} \par}
-    \vspace{1.5cm}
+% Note: Ensure 'logo.png' is in the same folder, or comment this line out if testing without the image.
+\includegraphics[width=4cm]{logo.png}\\[1.5cm]
 
-    {\large
-    % Replace the comments below with your personal submission details if needed
-    \textbf{Degree Program:} Master / Bachelor Thesis (Thesis 1) \par
-    \vspace{0.4cm}
-    \textbf{Student Name:} Ammad Sohail Karar \par
-    \vspace{0.4cm}
-    \textbf{Document Focus:} Empirical Cattle Disease Classification, Explainability, Edge Security, and Clinical Decision Support \par
-    }
+{\Large \textbf{Thesis 1 Report}}\\[0.5cm]
+{\large \textbf{Towards a Trustworthy AI Governance Framework for Livestock in Precision Livestock Farming}}\\[1.5cm]
 
-    \vfill
-    {\large \today \par}
+\textbf{Submitted by:}\\
+Ammad Sohail Karar\\
+24K-8066\\[0.8cm]
+
+\textbf{Supervisor:}\\
+Muhammad Ali Fatim\\[0.5cm]
+
+
+\vfill
+
+\textbf{Masters of Data Science}\\
+December, 2026
 \end{titlepage}
 
 \tableofcontents
@@ -44,6 +62,14 @@
 
 \input{sections/01_introduction}
 \input{sections/02_importance_and_motivation}
+\input{sections/02_problem_statement}
+\input{sections/03_objectives}
+\input{sections/04_scope}
+\input{sections/05_literature_review}
+\input{sections/06_architecture_governance}
+\input{sections/07_tools_and_technologies}
+\input{sections/08_initial_results}
+\input{sections/09_thesis2_goals}
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

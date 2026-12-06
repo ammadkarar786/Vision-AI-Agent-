@@ -1,0 +1,78 @@
+\section{Initial Results and Progress}
+
+This section reports the empirical work completed by the end of Thesis~1 against the approved thesis plan, summarizes the quantitative benchmark, calibration, explainability, and edge-security findings, and candidly documents the technical challenges encountered along the way.
+
+\subsection{Work Completed Against the Proposal Plan}
+
+By the end of Thesis~1, Objectives~1 through~5 (RQ1--RQ5 in Section~3) are complete, and Objective~6 (thesis documentation and governance synthesis) is in its final stage. Four convolutional architectures (\texttt{EfficientNetV2-S}, \texttt{ConvNeXt-Tiny}, \texttt{DenseNet-121}, and \texttt{ResNet-18}) were trained and evaluated on Dataset~v1 (850 training and 214 validation images), quantized to symmetric per-channel INT8 weights, signed with Ed25519 keys, and integrated into the five-view local clinical web platform (\texttt{cow\_disease\_app}). Controlled system testing generated 37 recorded inference audit events (\texttt{inference\_audit.jsonl}), 7 M1 Grad-CAM + GrabCut shortcut audits (\texttt{m1\_audit.jsonl}), 4 signed deterministic clinical triage outputs (\texttt{triage\_audit.jsonl}), and 5 veterinarian/CAIO human-in-the-loop (HITL) override logs (\texttt{hitl\_decisions.jsonl}).
+
+Two clear deviations were made from the initial proposal timeline after reviewing recent literature \cite{rao2026cattle,dimplegowda2026cattle,alhalangy2026governance,ozden2026governance}:
+\begin{enumerate}
+    \item \textbf{Expanded Reliability and Governance Scope:} The original proposal focused mainly on raw classification accuracy across CNNs. Following the literature review, Thesis~1 was expanded to build and test the D1 quality gate, Vision LLM cow/anatomy filter, LBFGS probability calibration, M1 background-shortcut auditing, M4 INT8 parity checks with Ed25519 \texttt{HTTP 403} tamper blocking, and 75\%-gated deterministic veterinary triage.
+    \item \textbf{Deferral of Live Farm Trials to Thesis~2:} Prospective multi-farm photo collection, dual-veterinarian and PCR confirmation, longitudinal Animal~ID tracking, and farmer usability testing (Objectives~7 and~8) were explicitly scheduled for Thesis~2 so that Thesis~1 delivers a verified, reproducible safety baseline first.
+\end{enumerate}
+
+\subsection{Preliminary Results}
+
+Table~\ref{tab:prelim_results} summarizes the empirical experiments and software verification tasks completed in Thesis~1, while Table~\ref{tab:overall_metrics} compares the validation performance and calibration gains across all four trained architectures.
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\caption{Summary of Completed Experiments, Verification Tasks, and Observed Preliminary Results}
+\label{tab:prelim_results}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.8cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Experiment / Task} & \textbf{Setup / Metric} & \textbf{Result} & \textbf{Observation} \\
+\midrule
+4-CNN Visual Benchmark & 214 val images; Top-1 Acc, Bal.\ Acc, ROC-AUC, MCC & EffNetV2-S: 90.19\% (21/214 err); ConvNeXt: 89.25\% (AUC 0.9771); DenseNet: 87.85\%; ResNet-18: 84.58\% Kaggle & Modern CNNs beat the ResNet-18 baseline by 3.27\%--5.61\% Accuracy. \\
+\midrule
+Per-Class Imbalance Check & Recall \& F1 across 4 classes (\texttt{foot\_mouth} $n=32$) & Mastitis F1 reaches 0.9375; \texttt{foot\_mouth} recall: 87.50\% (ConvNeXt) vs.\ 78.12\% (EffNet) & Minority class FMD remains harder than mastitis on single models. \\
+\midrule
+LBFGS Temperature Scaling & Post-hoc validation NLL \& ECE (214 images) & ECE fell on all 4 CNNs (e.g., EffNet 0.0866$\rightarrow$0.0632; DenseNet 0.0500$\rightarrow$0.0398) & Lowers overconfident errors without altering Top-1 rankings. \\
+\midrule
+M4 Per-Channel INT8 Edge & Weight size, agreement, \& class recall delta & 73.6\%--74.9\% smaller (7.16--26.76~MB); 99.07\%--100.0\% agree; 0.0000 FMD recall drop & All 4 quantized models passed M4 parity (\texttt{PASS}) with negligible drop. \\
+\midrule
+Ed25519 Boot Signing & Boot hash/sig check + UI tamper simulator & 8/8 artifacts verified (\texttt{1a5005718e8ec911}); 100\% tampered weights blocked (\texttt{403}) & Fail-closed verification reliably stops corrupted weight execution. \\
+\midrule
+D1, Vision LLM \& M1 Audit & Quality thresholds + Grad-CAM / GrabCut & 37 inference runs \& 7 M1 shortcut logs recorded cleanly & Rejects blurred/dark/non-cow inputs and flags background cues. \\
+\midrule
+Clinical Triage, PDF \& HITL & 75\% gate + FMD/LSD/Mastitis rules & 4 triage PDFs with signed \texttt{OP-...} keys; 5 vet HITL overrides logged & Uncertain ($<75\%$) and disagreed scans safely route to humans. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\caption{Validation Metrics and Temperature Calibration Comparison Across Four Trained CNNs ($n = 214$)}
+\label{tab:overall_metrics}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r r r r}
+\toprule
+\textbf{Model} & \textbf{Acc} & \textbf{Bal.\ Acc} & \textbf{Macro F1} & \textbf{ROC-AUC} & \textbf{MCC} & \textbf{Kappa} & \textbf{Log Loss (Raw$\rightarrow$Cal)} \\
+\midrule
+EfficientNetV2-S & \textbf{0.9019} & 0.8899 & \textbf{0.9011} & 0.9730 & \textbf{0.8659} & \textbf{0.8647} & 0.4162$\rightarrow$0.3479 \\
+ConvNeXt-Tiny & 0.8925 & \textbf{0.8924} & 0.8997 & \textbf{0.9771} & 0.8551 & 0.8521 & 0.3251$\rightarrow$\textbf{0.3246} \\
+DenseNet-121 & 0.8785 & 0.8805 & 0.8795 & 0.9672 & 0.8346 & 0.8338 & 0.4036$\rightarrow$0.3926 \\
+ResNet-18 (Kaggle) & 0.8458 & 0.8318 & 0.8440 & 0.9662 & 0.7885 & 0.7870 & 0.4534$\rightarrow$0.4793\textsuperscript{*} \\
+\bottomrule
+\multicolumn{8}{l}{\scriptsize \textsuperscript{*}Local CPU re-evaluation for ResNet-18 gave 0.8364 Acc and raw NLL 0.5365, improving to 0.4793 after temperature calibration ($T=1.568$).}
+\end{tabularx}
+\end{table}
+
+The quantitative results highlight a complementary trade-off across architectures: \texttt{EfficientNetV2-S} leads overall Accuracy (90.19\%), Macro F1 (0.9011), and MCC (0.8659), whereas \texttt{ConvNeXt-Tiny} achieves the highest Balanced Accuracy (89.24\%), Macro ROC-AUC (0.9771), lowest calibrated Log Loss (0.3246), and strongest recall on the smallest disease class (\texttt{foot\_mouth}, 87.50\%). Meanwhile, \texttt{DenseNet-121} produces the lowest post-calibration ECE (0.0398) and smallest INT8 checkpoint (7.16~MB). Combining all four calibrated models into an ensemble captures these strengths while surfacing disagreement before clinical guidance is shown.
+
+\subsection{Challenges and Lessons Learned}
+
+Building and testing the full platform revealed five practical limitations and engineering lessons:
+\begin{itemize}
+    \item \textbf{High-Confidence Cross-Class Visual Mistakes:} Error logs from the evaluation reports show that individual CNNs still make confident mistakes when anatomical regions overlap---for example, misclassifying FMD teat vesicles as mastitis (\texttt{1-day-vesicle-cow-teat} at $>96\%$ raw confidence) or confusing early skin nodules with healthy coats (\texttt{Lumpy\_Skin\_255}, \texttt{Normal\_Skin\_524}). \emph{Lesson:} Raw softmax scores cannot trigger clinical advice safely on their own; temperature scaling \cite{guo2017calibration}, $3/4$ ensemble agreement, and the 75\% HITL gate are essential safeguards.
+    \item \textbf{Cross-Environment Re-Evaluation Variance on ResNet-18:} During local CPU calibration and M4 verification, \texttt{ResNet-18} scored 83.64\% (179/214) compared with 84.58\% (181/214) in the original Kaggle report (two borderline samples differing under CPU image resizing/decoding). \emph{Lesson:} Recording exact environment hashes in \texttt{model\_lineage.json} and running all calibration and quantization checks under one standardized local loader ensures fair comparison.
+    \item \textbf{GrabCut Instability on Tight Anatomical Close-Ups:} Standard rectangular GrabCut occasionally failed on close-up udder or muzzle photos when no background margin existed, producing degenerate foreground ratios ($<8\%$ or $>92\%$). \emph{Lesson:} Adding a deterministic 38\%-radius centered ellipse fallback in \texttt{explainability.py} kept M1 audits stable without crashing \cite{achour2020cows}.
+    \item \textbf{Visual Crowding and Offline Resilience in the Web UI:} Early prototypes displayed raw hexadecimal hashes, long operational keys, and model telemetry inline, breaking table alignment. Replacing raw text dumps with a Detail Inspector Modal, stacked HITL cards, and keeping OpenCV D1 checks local when the external Vision LLM API is offline made the interface cleaner and resilient.
+    \item \textbf{Lack of Farm Metadata and PCR Ground Truth in Dataset~v1:} Because Dataset~v1 lacks herd IDs and laboratory confirmation \cite{sahilsinha_dataset,dimplegowda2026cattle}, Thesis~1 results establish controlled architectural and governance feasibility rather than final field efficacy---directly motivating the prospective multi-farm and veterinary/PCR trials planned in Thesis~2.
+\end{itemize}

@@ -1,0 +1,74 @@
+\section{Literature Review and Related Work}
+
+This section surveys existing academic studies and industry governance frameworks related to visual cattle disease screening, model trustworthiness, and agricultural decision support. Expanding the initial thesis proposal with peer-reviewed studies from 2020 to 2026 and international AI standards, the literature is organized into three main research themes rather than listed one paper at a time. Each major work is discussed in terms of its purpose, method, and remaining limitation before summarizing the core research gap addressed in this thesis.
+
+\subsection{Review of Related Work}
+
+\paragraph{Deep Learning and Computer Vision for Cattle Health and Disease Screening.}
+Over the past decade, data-driven sensing, machine learning, and deep convolutional networks have moved rapidly into livestock and agricultural monitoring \cite{wolfert2017bigdata,liakos2018ml,kamilaris2018dl}. Standard convolutional backbones including ResNet \cite{he2016resnet}, DenseNet \cite{huang2017densenet}, EfficientNetV2 \cite{tan2021efficientnetv2}, and ConvNeXt \cite{liu2022convnext} provide strong visual feature extractors for detecting external signs of high-impact cattle infections such as Foot-and-Mouth Disease (FMD) and Lumpy Skin Disease (LSD) \cite{grubman2004fmd,coetzer2004lsd}. Building on these architectures, Rao et al.~\cite{rao2026cattle} investigated early detection of cattle diseases in rural settings to support faster intervention. Their approach trained transfer-learning CNNs on curated cattle disease imagery to separate healthy animals from infected cases. However, like many classification-focused prototypes, their evaluation emphasized headline accuracy without probability calibration, background-shortcut auditing, edge weight verification, or structured clinical triage rules.
+
+Taking a complementary non-invasive camera approach, Achour et al.~\cite{achour2020cows} aimed to identify individual dairy cows and monitor feeding behavior without stressful attached hardware such as collars or RFID tags. Using a low-cost Raspberry~Pi~3B camera above feeders on a commercial farm, they combined motion and structural-similarity filtering, DeepLab/Xception semantic segmentation (removing 94\% of background pixels while preserving foreground cow regions), clustered CNNs (97.06\% identification accuracy across 17 cows), and Grad-CAM visual inspection across multiple days and camera angles. Although their pipeline proves that background removal and Grad-CAM checks help verify farm vision models, it was tested on a single small herd solely for identity and feeding tracking rather than disease classification, uncertainty gating, or clinical decision support. More broadly, Shafiq et al.~\cite{shafiq2026livestock} reviewed AI-assisted disease diagnosis across cattle, poultry, sheep, and swine, comparing computer vision, thermal imaging, and wearable sensors across European and South Asian farms. Their synthesis confirms the potential of automated mastitis and lesion screening, but notes recurring obstacles in infrastructure cost, poor cross-region generalization, black-box accountability, and weak cybersecurity protection, without implementing a working diagnostic platform.
+
+\paragraph{Probability Calibration, Visual Explainability, and Low-Resource Edge Deployment.}
+High raw classification accuracy on clean validation images often hides overconfident mistakes when images are blurry, poorly lit, or taken outside the training domain. Guo et al.~\cite{guo2017calibration} examined why modern neural networks produce miscalibrated confidence scores and introduced post-hoc temperature scaling evaluated with Expected Calibration Error (ECE) and Negative Log-Likelihood. While effective and lightweight, temperature scaling in that foundational work was benchmarked on general vision datasets and was not linked to veterinary rejection rules or risk escalation. Similarly, Selvaraju et al.~\cite{selvaraju2017gradcam} introduced Gradient-weighted Class Activation Mapping (Grad-CAM) to highlight the spatial image regions driving CNN predictions. Yet standard Grad-CAM remains a passive visual plot: it does not quantitatively measure background-shortcut reliance against an animal foreground mask or automatically flag suspicious predictions for expert review.
+
+Connecting these technical reliability needs directly to low-resource cattle farming, Dimplegowda and Shashirekha~\cite{dimplegowda2026cattle} conducted a PRISMA review of 64 cattle-disease AI studies published between 2017 and 2026. Their analysis exposed sharp deployment gaps: only 12\% of prior studies applied explainable AI (with Grad-CAM appearing in under 15\%), 92\% relied solely on controlled lab validation (`2/24' tested on farms), none (`0/64') integrated individualized prescriptive treatment guidance, 79\% faced class imbalance, and fewer than 5\% compressed models for mobile or edge hardware. To close these gaps, they proposed a Predictive--Explainable--Prescriptive framework featuring a confidence-guided rejection gate and INT8 compression below 15~MB. Nevertheless, their study tested mastitis and lameness only in simulation and explicitly left major viral threats such as FMD and LSD, cryptographic model protection, and live farm trials for future work.
+
+\paragraph{Agricultural AI Governance, Cryptographic Security, and Human-Centered Decision Support.}
+Parallel research on trustworthy digital agriculture shows that technical accuracy alone cannot make an AI tool safe for farmers and veterinarians. Anidu and Dara~\cite{anidu2021governance} examined data governance challenges in smart farming---specifically ownership, privacy, consent, and transparency---while Tzachor et al.~\cite{tzachor2022responsible} warned that agricultural AI can trigger harmful externalities when edge-case failures and accountability gaps go unmanaged. Extending these ideas into system design, {\"O}zden~\cite{ozden2026governance} proposed a governance-by-design architecture linking data provenance, access security, and regulatory oversight. Even so, both policy reviews and {\"O}zden's architecture remain conceptual blueprints without implemented boot-time cryptographic weight verification, fail-closed tamper blocking, or dataset lineage checks.
+
+From an information-systems perspective, Alhalangy and Alkhamis~\cite{alhalangy2026governance} designed a six-layer governance framework aligned with NIST AI RMF~1.0 to embed explainability, accountability, and human oversight into deep-learning decision support. They specified clear meta-requirements and design principles, including a minimum traceability record (capturing input context, model version, calibrated confidence, human action, override rationale, and incident flags) and strict escalation for high-impact, high-uncertainty outputs. Crucially, the authors noted in Section~7.4 that their framework had not yet been instantiated in an operating organizational system. In a smallholder field study, Li et al.~\cite{li2026zhinong} (Zhinong AI) used design science to connect multimodal AI guidance directly to smallholder workflows, proving that usability and contextual advice matter as much as model accuracy. However, Zhinong AI focuses on crop advisory rather than multi-model cattle disease screening, background-shortcut audits, cryptographic integrity, or veterinary triage with mandatory drug withdrawal warnings. Finally, international industry standards---specifically NIST AI RMF~1.0 (Govern, Map, Measure, Manage) \cite{nist2023airmf} and ISO/IEC~42001:2023 (AI Management System clauses and Annex~A controls) \cite{iso2023ai42001}---provide authoritative governance checklists, but remain sector-neutral frameworks that must be translated into working software safeguards for livestock health.
+
+\subsection{Summary Table}
+
+Table~\ref{tab:lit_summary} summarizes the purpose, methodology, key findings, and remaining limitations across the major academic works and industry standards reviewed in this study.
+
+\begin{table}[htbp]
+\singlespacing
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\caption{Summary of Reviewed Academic Literature and Industry Governance Standards}
+\label{tab:lit_summary}
+\begin{tabularx}{\textwidth}{p{2.7cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Reference} & \textbf{Approach / Method} & \textbf{Key Findings} & \textbf{Limitation / Gap} \\
+\midrule
+Rao et al.~\cite{rao2026cattle} (2026) & Transfer-learning CNNs trained on cattle disease images for rural screening & Demonstrates feasible automated recognition of major cattle infections & Lacks probability calibration, Grad-CAM shortcut audit, weight integrity, and triage rules \\
+\midrule
+Achour et al.~\cite{achour2020cows} (2020) & Raspberry~Pi~3B feeder cameras, DeepLab/Xception background masking, multi-CNN, Grad-CAM & Achieved 94\% background removal and 97.06\% cow ID accuracy across 17 dairy cows & Covers feeding/ID on one herd only; no disease classification or clinical support \\
+\midrule
+Shafiq et al.~\cite{shafiq2026livestock} (2026) & Comparative review of livestock vision, thermal, and sensor tools (Europe vs.\ South Asia) & Identifies high promise in mastitis screening plus infrastructure and trust barriers & Survey only; provides no implemented architecture or security/calibration controls \\
+\midrule
+Guo et al.~\cite{guo2017calibration} (2017) & Post-hoc temperature scaling optimized via NLL and evaluated with ECE & Shows single-parameter scaling lowers overconfident neural network errors & Not applied to veterinary image quality gates or clinical refusal thresholds \\
+\midrule
+Selvaraju et al.~\cite{selvaraju2017gradcam} (2017) & Gradient-weighted Class Activation Mapping (Grad-CAM) from final CNN layers & Visualizes spatial regions supporting a predicted class & Qualitative plots only; does not measure background reliance or route shortcut cases to humans \\
+\midrule
+Dimplegowda \& Shashirekha~\cite{dimplegowda2026cattle} (2026) & PRISMA review (64 studies) + Predictive--Explainable--Prescriptive INT8 model & Shows 12\% XAI, 0/64 prescriptive care, and $<5\%$ edge use; adds rejection gate & Simulated on mastitis/lameness only; excludes FMD, LSD, cryptographic signing, and farm trials \\
+\midrule
+Anidu \& Dara~\cite{anidu2021governance}; Tzachor et al.~\cite{tzachor2022responsible} & Agricultural data governance and systemic risk policy analysis & Establishes data ownership, consent, privacy, and edge-case accountability requirements & Conceptual guidance without software implementation, lineage hashes, or audit logging \\
+\midrule
+{\"O}zden~\cite{ozden2026governance} (2026) & Governance-by-design architecture for secure digital agriculture AI & Connects security, provenance, and accountability into one platform blueprint & Not tested empirically with INT8 vision models, Ed25519 signatures, or tamper blocking \\
+\midrule
+Alhalangy \& Alkhamis~\cite{alhalangy2026governance} (2026) & Six-layer NIST AI RMF~1.0--aligned governance IS design framework & Defines traceability packages (confidence, override reason) and escalation logic & Explicitly uninstantiated in a live software system (Section~7.4) \\
+\midrule
+Li et al.~\cite{li2026zhinong} (2026, Zhinong AI) & Design-science smallholder decision-support platform with field workflows & Proves connecting AI predictions to clear user actions increases rural trust & Focused on crop advisory rather than cattle diseases, triage safety, or edge integrity \\
+\midrule
+NIST AI RMF~1.0~\cite{nist2023airmf}; ISO/IEC~42001~\cite{iso2023ai42001} & Lifecycle risk functions (Govern, Map, Measure, Manage) and AIMS controls & Industry baseline for documented risk control, security, transparency, and HITL & General standards; require concrete engineering translation for cattle screening \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Research Gap}
+
+Synthesizing the three literature streams above reveals three interconnected research gaps that current cattle disease AI studies leave open:
+
+\begin{enumerate}
+    \item \textbf{Accuracy Without Calibration or Background-Shortcut Verification:} Most cattle disease vision papers optimize single-model classification accuracy on curated datasets \cite{rao2026cattle}, without verifying whether confidence probabilities are calibrated \cite{guo2017calibration}, filtering out blurred or non-cattle uploads, or checking with segmentation-backed Grad-CAM audits whether CNNs rely on barn backgrounds rather than disease lesions \cite{selvaraju2017gradcam,achour2020cows}.
+
+    \item \textbf{Missing Edge Compression Combined with Cryptographic Integrity and Provenance:} Although recent reviews call for lightweight INT8 deployment on low-resource farm devices and stronger cybersecurity \cite{dimplegowda2026cattle,shafiq2026livestock}, very few implemented prototypes verify INT8-versus-FP32 per-class accuracy parity alongside boot-time cryptographic weight signing, fail-closed tamper blocking, and verifiable dataset lineage \cite{ozden2026governance}.
+
+    \item \textbf{Gap Between Visual Labels, Safe Veterinary Triage, and Operational Governance:} While governance studies and frameworks (NIST AI RMF~1.0, ISO/IEC~42001:2023, and Alhalangy and Alkhamis) specify escalation, traceability, and human-in-the-loop accountability \cite{alhalangy2026governance,nist2023airmf,iso2023ai42001}, they have rarely been unified inside an implemented veterinary screening platform that pairs confidence-gated FMD, LSD, and Mastitis triage---including biosecurity isolation, first-aid vs.\ veterinarian-prescribed actions, milk/meat withdrawal warnings, and signed audit records---with expert review \cite{dimplegowda2026cattle,li2026zhinong}.
+\end{enumerate}
+
+This thesis addresses these gaps empirically by designing, implementing, and benchmarking a multi-model cattle screening and clinical triage platform (\texttt{cow\_disease\_app}) during Thesis~1 across four trained CNNs, D1 quality and Vision LLM filtering, temperature calibration, M1 Grad-CAM + GrabCut shortcut auditing, M4 INT8 quantization with Ed25519 weight verification, and confidence-gated clinical triage, while establishing the controlled baseline needed for Thesis~2 prospective multi-farm validation and PCR/veterinary ground-truthing.
