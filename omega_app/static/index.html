@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Omega Dairy Pvt. Ltd. — AI Governance &amp; Biosecurity Command Center</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- TOP PERSISTENT COMMAND BAR -->
+  <header class="topbar">
+    <div class="tb-brand">
+      <button type="button" class="btn-menu" id="btnMainMenu">&#9776; Main Menu</button>
+      <div class="brand-copy">
+        <div class="brand-title">Omega Dairy Pvt. Ltd. &bull; <span>OmegaBovine-CV</span></div>
+        <div class="brand-sub">NIST AI RMF 1.0 &bull; ISO/IEC 42001 &bull; A.R.I.S.E. &bull; CRIM Runtime Engine</div>
+      </div>
+    </div>
+
+    <nav class="role-tabs" role="tablist">
+      <button type="button" class="rtab active" data-tab="caio">CAIO Command Center</button>
+      <button type="button" class="rtab" data-tab="farmer">Farmer Upload</button>
+      <button type="button" class="rtab" data-tab="vet">Vet Verification <span class="tab-badge" id="vetPendingBadge">0</span></button>
+      <button type="button" class="rtab" data-tab="risks">Risk Register &amp; RACCI</button>
+    </nav>
+
+    <div class="tb-actions">
+      <div class="pkt-clock" title="Asia/Karachi Live Time">
+        <span class="pkt-lbl">PKT (UTC+5)</span>
+        <strong id="pktClock">--:--:--</strong>
+      </div>
+      <div class="upstream-pill" id="upstreamPill">Checking 8501...</div>
+      <button type="button" class="btn btn-amber" id="btnLoadDemo">&#9889; Load Demo Data</button>
+      <button type="button" class="btn btn-outline" id="btnResetDemo">Reset Baseline</button>
+    </div>
+  </header>
+
+  <!-- UNIT & FARM ENVIRONMENT SIMULATOR BAR (CAIO / GLOBAL) -->
+  <section class="sim-bar">
+    <div class="sim-left">
+      <span class="sim-label">Unit Scope:</span>
+      <select id="unitFilter" class="unit-select">
+        <option value="ALL">All Units Consolidated (13,120 Cattle)</option>
+        <option value="ODF-3">Sahiwal ODF-3 Flagship (80-Bail Rotary)</option>
+        <option value="ODF-2">Okara ODF-2 Cold-Chain (4°C Plate Chiller)</option>
+        <option value="ODF-1">Kasur ODF-1 Quarantine &amp; Heifer Unit</option>
+        <option value="HQ-KHI">Karachi Corporate HQ &amp; AI Command</option>
+      </select>
+    </div>
+
+    <div class="sim-scenarios" id="simulatorBar">
+      <span class="sim-label">Farm Environment Simulator:</span>
+      <div class="sim-btns" id="scenarioButtons"></div>
+    </div>
+  </section>
+
+  <!-- FLOATING SCENARIO HOVER PREVIEW CARD -->
+  <div class="hover-popover hidden" id="scenarioPopover" role="tooltip"></div>
+
+  <!-- MAIN MENU PORTAL OVERLAY -->
+  <div class="portal-overlay hidden" id="mainMenuOverlay">
+    <div class="portal-modal">
+      <div class="pm-header">
+        <div>
+          <div class="pm-kicker">Enterprise AI Governance &amp; Biosecurity Portal</div>
+          <h2>Select Operational Unit or Role Workspace</h2>
+          <p>Connected live to <code>cow_disease_app</code> (4-CNN INT8 + Ed25519) &amp; Omega Dairy SQLite Risk Hub.</p>
+        </div>
+        <div class="pm-head-btns">
+          <button type="button" class="btn btn-amber" id="btnMenuLoadDemo">&#9889; Load Audience Demo Data</button>
+          <button type="button" class="btn btn-primary" id="btnCloseMenu">Enter Dashboard &rarr;</button>
+        </div>
+      </div>
+
+      <div class="pm-units-grid" id="menuUnitsGrid"></div>
+
+      <div class="pm-roles-row">
+        <button type="button" class="pm-role-card" data-jump="caio">
+          <span class="prc-tag tag-green">EXECUTIVE</span>
+          <strong>CAIO Command Center</strong>
+          <span>Live CRIM R_t gauge, A.R.I.S.E. telemetry, 5-herd rotation expiry &amp; breed parity</span>
+        </button>
+        <button type="button" class="pm-role-card" data-jump="farmer">
+          <span class="prc-tag tag-amber">FIELD FARMOPS</span>
+          <strong>Farmer / FarmOps Image Upload</strong>
+          <span>Upload shed cattle photos or 1-click samples for live 4-CNN + Grad-CAM screening</span>
+        </button>
+        <button type="button" class="pm-role-card" data-jump="vet">
+          <span class="prc-tag tag-red">24/7 VET ICU</span>
+          <strong>Veterinarian Verification Queue</strong>
+          <span>Inspect Grad-CAM heatmaps, complete clinical Q1–Q3 &amp; sign Ed25519 quarantine/diversion</span>
+        </button>
+        <button type="button" class="pm-role-card" data-jump="risks">
+          <span class="prc-tag tag-navy">AIGC &amp; CISO</span>
+          <strong>Risk Register &amp; RACCI Matrix</strong>
+          <span>Manage 10-field A.R.I.S.E. risks, dispatch CAIO directives &amp; export ISO 42001 CSV</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: CAIO COMMAND CENTER ==================== -->
+    <section class="tab-view active" id="view-caio">
+      <!-- Unit Telemetry Strip -->
+      <div class="telemetry-strip" id="unitTelemetryStrip"></div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" id="caioKpiGrid"></div>
+
+      <!-- CRIM + ARISE + Breed Parity Row -->
+      <div class="grid-3-caio">
+        <div class="card">
+          <div class="card-hdr">
+            <h3>CRIM Composite Operational Risk (R<sub>t</sub>)</h3>
+            <span class="posture-badge" id="crimPostureBadge">GREEN</span>
+          </div>
+          <div class="crim-gauge-wrap" id="crimGaugeWrap"></div>
+          <div class="crim-formula">R<sub>t</sub> = w<sub>1</sub>&middot;Drift + w<sub>2</sub>&middot;(1 &minus; Conf) + w<sub>3</sub>&middot;Severity</div>
+          <div class="crim-headline" id="crimHeadline">-</div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>5 A.R.I.S.E. Risk Domains (Live Telemetry)</h3>
+            <span class="hdr-sub">0&ndash;100 Scale</span>
+          </div>
+          <div class="arise-bars" id="ariseBars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <h3>Cross-Breed Coat Parity &amp; Edge Trust</h3>
+            <span class="hdr-sub">&ge;95% Gate Target</span>
+          </div>
+          <div class="breed-list" id="breedParityList"></div>
+          <div class="upstream-box" id="upstreamCryptoBox"></div>
+        </div>
+      </div>
+
+      <!-- 5-Herd Registry & 3-Herd Daily Active Scan Rotation -->
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3>FarmOps 5-Herd Registry &amp; 3-Herd Daily Scan Rotation</h3>
+            <span class="hdr-sub">Strict 24-hour PKT validity countdown &bull; 3 Active Herds / 2 Staggered 48h Standby per Farm</span>
+          </div>
+          <div class="herd-filters">
+            <button type="button" class="pill-btn active" data-herd-filter="ALL">All Registered Herds</button>
+            <button type="button" class="pill-btn" data-herd-filter="ACTIVE">3-Herd Active Today</button>
+            <button type="button" class="pill-btn" data-herd-filter="EXPIRING">Expiring Soon</button>
+          </div>
+        </div>
+        <div class="herds-grid" id="herdsGrid"></div>
+      </div>
+
+      <!-- Hash-Chained FarmOps Audit Log -->
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3>Ed25519-Signed &amp; Hash-Chained FarmOps Scan Audit Log</h3>
+            <span class="hdr-sub">Tamper-evident SHA-256 chain linking every field upload to veterinary disposition</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline" id="btnGoFarmerFromAudit">+ New FarmOps Scan</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Scan ID &amp; Hash</th>
+                <th>PKT Time</th>
+                <th>Farm / Herd / Animal</th>
+                <th>Breed &amp; Zone</th>
+                <th>AI Prediction &amp; Conf</th>
+                <th>D1 / M1 XAI</th>
+                <th>CRIM</th>
+                <th>Vet Status &amp; Controls</th>
+              </tr>
+            </thead>
+            <tbody id="caioScanTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: FARMER / FARMOPS UPLOAD ==================== -->
+    <section class="tab-view" id="view-farmer">
+      <div class="grid-2-farmer">
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3>FarmOps Anatomical CV Scan Submission</h3>
+              <span class="hdr-sub">Routes live photo through <code>cow_disease_app</code> (8501): D1 Quality &rarr; Vision LLM &rarr; 4-CNN &rarr; M1 Grad-CAM</span>
+            </div>
+          </div>
+
+          <form id="farmerUploadForm" class="form-grid">
+            <div class="fg">
+              <label for="fFarm">Dairy Farm Unit</label>
+              <select id="fFarm" name="farm_id">
+                <option value="ODF-3">Sahiwal ODF-3 Flagship</option>
+                <option value="ODF-2">Okara ODF-2 Cold-Chain</option>
+                <option value="ODF-1">Kasur ODF-1 Quarantine</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label for="fHerd">Active Herd (5-Herd Registry)</label>
+              <select id="fHerd" name="herd_uid"></select>
+            </div>
+            <div class="fg">
+              <label for="fAnimal">Cattle Ear Tag / Animal ID</label>
+              <input id="fAnimal" name="animal_id" type="text" value="ODF3-SHB-4099" required />
+            </div>
+            <div class="fg">
+              <label for="fBreed">Breed / Coat Phenotype</label>
+              <select id="fBreed" name="breed">
+                <option value="Holstein-Friesian">Holstein-Friesian (Black &amp; White)</option>
+                <option value="Jersey">Jersey (Fawn / Tan)</option>
+                <option value="Sahiwal / Zebu">Sahiwal / Zebu (Dark Coat Drift Check)</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label for="fZone">Target Anatomical Zone</label>
+              <select id="fZone" name="anatomical_zone">
+                <option value="Skin/Coat (LSD Check)">Skin / Coat (Lumpy Skin Nodules)</option>
+                <option value="Udder (Mastitis Rotary)">Udder (Mastitis / Rotary Parlour)</option>
+                <option value="Muzzle/Hooves (FMD Check)">Muzzle &amp; Hooves (Foot-and-Mouth)</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label for="fTech">FarmOps Technician / Node</label>
+              <input id="fTech" name="technician_id" type="text" value="Tech-Zain (FarmOps)" required />
+            </div>
+
+            <div class="fg fg-full">
+              <label for="fFile">Upload Shed Photo (JPG / PNG) or Select a Live Cattle Sample Below</label>
+              <input id="fFile" name="file" type="file" accept="image/*" class="file-input" />
+            </div>
+
+            <div class="fg fg-full">
+              <div class="samples-title">1-Click Audience Demo Cattle Photos (Fetches Real Image &rarr; Runs Live 4-CNN Inference):</div>
+              <div class="samples-grid" id="farmerSamplesGrid"></div>
+              <input type="hidden" id="fSampleId" name="sample_media_id" value="" />
+            </div>
+
+            <div class="fg fg-full form-actions">
+              <button type="submit" class="btn btn-primary btn-lg" id="btnSubmitScan">Run AI Governance Screening &rarr;</button>
+              <span class="upload-status" id="uploadStatusText">Ready for FarmOps upload</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" id="farmerResultCard">
+          <div class="card-hdr">
+            <h3>Live Screening &amp; Biosecurity Disposition</h3>
+            <span class="hdr-sub" id="farmerResKey">Awaiting submission</span>
+          </div>
+          <div id="farmerResultBody" class="empty-state">
+            Upload a cattle image or click one of the 4 live cattle samples on the left to watch <code>cow_disease_app</code> execute D1 quality filtering, calibrated 4-CNN inference, Grad-CAM shortcut auditing, and CRIM scoring in real time.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: VETERINARIAN VERIFICATION ==================== -->
+    <section class="tab-view" id="view-vet">
+      <div class="grid-2-vet">
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <h3>24/7 Vet Hospital Verification Queue</h3>
+              <span class="hdr-sub">Click a case to inspect Grad-CAM &amp; issue signed disposition</span>
+            </div>
+            <div class="herd-filters">
+              <button type="button" class="pill-btn active" data-vet-filter="all">All</button>
+              <button type="button" class="pill-btn" data-vet-filter="pending">Pending</button>
+              <button type="button" class="pill-btn" data-vet-filter="verified">Signed Off</button>
+            </div>
+          </div>
+          <div class="vet-queue-list" id="vetQueueList"></div>
+        </div>
+
+        <div class="card" id="vetWorkbenchCard">
+          <div class="card-hdr">
+            <div>
+              <h3>Clinical XAI Inspection &amp; Sign-Off Workbench</h3>
+              <span class="hdr-sub" id="vetCaseSub">Select a scan from the queue</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline hidden" id="btnGeneratePdf">&#128196; Clinical PDF Handout</button>
+          </div>
+          <div id="vetWorkbenchBody" class="empty-state">
+            Select any cattle scan on the left (or click <strong>Load Demo Data</strong>) to review original vs. Grad-CAM lesion heatmaps, M1 GrabCut foreground scores, and issue veterinary quarantine or milk diversion sign-off.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: RISK REGISTER & RACCI ==================== -->
+    <section class="tab-view" id="view-risks">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3>10-Field Practical A.R.I.S.E. AI Risk Register</h3>
+            <span class="hdr-sub">Click any row to open the Interactive Risk Action &amp; RACCI Audit Drawer</span>
+          </div>
+          <div class="header-actions-row">
+            <a href="/api/caio/export/csv" class="btn btn-outline btn-sm">&#8681; Export ISO 42001 CSV</a>
+            <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddRisk">+ Add Risk Entry</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table risk-table">
+            <thead>
+              <tr>
+                <th>ID &amp; Unit</th>
+                <th>1. System / Tool &amp; Purpose</th>
+                <th>2. Owner (A / R)</th>
+                <th>3. Sensitivity</th>
+                <th>4. A.R.I.S.E. Domain</th>
+                <th>5. Inherent</th>
+                <th>6. Controls in Place</th>
+                <th>7. Residual</th>
+                <th>8. CRIM Status</th>
+                <th>9–10. History &amp; Freq</th>
+              </tr>
+            </thead>
+            <tbody id="riskTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h3>Enterprise RACCI Governance Matrix (NIST GOVERN 2.1 &amp; ISO/IEC 42001 Clause 5.3)</h3>
+            <span class="hdr-sub"><strong>A</strong> = Accountable (Single Owner) &bull; <strong>R</strong> = Responsible &bull; <strong>C</strong> = Consulted &bull; <strong>I</strong> = Informed</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table racci-table">
+            <thead>
+              <tr>
+                <th>Governance / Operational Activity</th>
+                <th>A.R.I.S.E. Domain</th>
+                <th class="tc">CAIO / CTO</th>
+                <th class="tc">Lead ML</th>
+                <th class="tc">Chief Vet (ICU)</th>
+                <th class="tc">FarmOps Lead</th>
+                <th class="tc">CISO / Compliance</th>
+              </tr>
+            </thead>
+            <tbody id="racciTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- SLIDE-OVER RISK ACTION & RACCI AUDIT DRAWER -->
+  <div class="drawer-backdrop hidden" id="riskDrawerBackdrop">
+    <aside class="drawer" id="riskDrawer">
+      <div class="drawer-hdr">
+        <div>
+          <div class="pm-kicker" id="drRiskId">OMG-RSK-01</div>
+          <h3 id="drRiskTitle">Risk Detail</h3>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="btnCloseDrawer">&times; Close</button>
+      </div>
+      <div class="drawer-body" id="riskDrawerBody"></div>
+    </aside>
+  </div>
+
+  <!-- ADD RISK MODAL -->
+  <div class="portal-overlay hidden" id="addRiskModal">
+    <div class="portal-modal modal-sm">
+      <div class="pm-header">
+        <div>
+          <div class="pm-kicker">CAIO Risk Governance</div>
+          <h2>+ Add 10-Field A.R.I.S.E. Risk Entry</h2>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="btnCloseAddRisk">&times;</button>
+      </div>
+      <form id="addRiskForm" class="form-grid">
+        <div class="fg fg-full">
+          <label>1. System / Tool Name &amp; Purpose</label>
+          <input name="system_purpose" required placeholder="e.g., Sahiwal Parlour Night-Shift Thermal Udder Node" />
+        </div>
+        <div class="fg">
+          <label>2a. Accountable Owner (A)</label>
+          <select name="owner_accountable">
+            <option>CAIO / CTO (Karachi HQ)</option>
+            <option>Chief Vet (ODF-3 24/7 ICU)</option>
+            <option>CISO / Compliance</option>
+            <option>FarmOps &amp; Parlour Lead</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>2b. Responsible Owner (R)</label>
+          <select name="owner_responsible">
+            <option>Lead ML / Data Scientist</option>
+            <option>FarmOps &amp; Parlour Lead</option>
+            <option>Chief Vet (ODF-3 24/7 ICU)</option>
+            <option>CISO / Compliance</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>3. Data Sensitivity</label>
+          <select name="data_sensitivity">
+            <option>High</option>
+            <option>Restricted</option>
+            <option>Moderate</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>4. A.R.I.S.E. Domain</label>
+          <select name="arise_domain">
+            <option>Algorithm Risk</option>
+            <option>Regulatory Risk</option>
+            <option>Infrastructure Risk</option>
+            <option>Security Risk</option>
+            <option>Ethical Risk</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>5. Inherent Score (1–25)</label>
+          <input type="number" name="inherent_score" min="1" max="25" value="16" />
+        </div>
+        <div class="fg">
+          <label>8. CRIM Monitoring Status</label>
+          <select name="monitoring_status">
+            <option>AMBER</option>
+            <option>GREEN</option>
+            <option>RED</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Target Unit</label>
+          <select name="farm_unit">
+            <option value="ODF-3">Sahiwal ODF-3</option>
+            <option value="ODF-2">Okara ODF-2</option>
+            <option value="ODF-1">Kasur ODF-1</option>
+            <option value="HQ-KHI">Karachi HQ</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>10. Review Frequency</label>
+          <select name="review_frequency">
+            <option>Shift-by-Shift</option>
+            <option>Continuous</option>
+            <option>Monthly</option>
+            <option>Quarterly</option>
+          </select>
+        </div>
+        <div class="fg fg-full">
+          <label>6. Controls in Place</label>
+          <input name="controls_in_place" required value="D1 blur/lux gate + 75% confidence gating + Grad-CAM audit" />
+        </div>
+        <div class="fg">
+          <label>7. Residual Rating</label>
+          <input name="residual_rating" value="Medium (6)" />
+        </div>
+        <div class="fg">
+          <label>Active Action Ball</label>
+          <input name="active_action_ball" value="Lead ML / Data Scientist" />
+        </div>
+        <div class="fg fg-full form-actions">
+          <button type="submit" class="btn btn-primary">Save to Risk Register</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
