@@ -133,19 +133,37 @@ def _call_gemini_rest(api_key: str, model: str, b64_image: str, mime_type: str) 
     return _parse_llm_json(content)
 
 
+def _offline_fallback(reason: str) -> dict[str, Any]:
+    """Return a non-blocking local fallback when Vision LLM pre-check is unavailable."""
+    return {
+        "has_cow": True,
+        "detected_part": False,
+        "OnlyCowNoseDetected": False,
+        "OnlyCowFootDetected": False,
+        "has_person": False,
+        "llm_skipped": True,
+        "reason": reason,
+    }
+
+
 def detect_cow_with_llm(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict[str, Any]:
-    """Detect cow and cow body parts using the configured Vision LLM."""
+    """Detect cow and cow body parts using the configured Vision LLM, or fall back cleanly offline."""
     env = _load_env_vars()
     b64_image = base64.b64encode(image_bytes).decode("utf-8")
 
     # 1. Explicit OpenAI-compatible config (e.g. Coarena / OpenAI / custom)
-    llm_key = env.get("LLM_API_KEY")
-    llm_base = env.get("LLM_BASE_URL")
-    llm_model = env.get("LLM_MODEL")
+    llm_key = env.get("LLM_API_KEY") or env.get("COARENA_API_KEY")
+    llm_base = env.get("LLM_BASE_URL") or env.get("COARENA_BASE_URL")
+    llm_model = env.get("LLM_MODEL") or env.get("COARENA_MODEL")
     if llm_key and llm_base:
-        return _call_openai_compatible(
-            llm_base, llm_key, llm_model or "deepseek-v4-1-flash-1017", b64_image, mime_type
-        )
+        try:
+            return _call_openai_compatible(
+                llm_base, llm_key, llm_model or "deepseek-v4-1-flash-1017", b64_image, mime_type
+            )
+        except Exception as exc:
+            return _offline_fallback(
+                f"Offline/local fallback: Vision LLM request failed ({exc}); using D1 quality gate + 4-CNN ensemble."
+            )
 
     # 2. OpenRouter key (from 2nd agent/.env or environment)
     or_key = env.get("OPENROUTER_API_KEY")
@@ -161,13 +179,20 @@ def detect_cow_with_llm(image_bytes: bytes, mime_type: str = "image/jpeg") -> di
         except Exception as or_exc:
             google_key = env.get("GOOGLE_API_KEY")
             if not google_key:
-                raise or_exc
+                return _offline_fallback(
+                    f"Offline/local fallback: OpenRouter request failed ({or_exc}); using D1 quality gate + 4-CNN ensemble."
+                )
 
     # 3. Google Gemini API key fallback
     google_key = env.get("GOOGLE_API_KEY")
     if google_key:
-        return _call_gemini_rest(google_key, "gemini-2.0-flash", b64_image, mime_type)
+        try:
+            return _call_gemini_rest(google_key, "gemini-2.0-flash", b64_image, mime_type)
+        except Exception as exc:
+            return _offline_fallback(
+                f"Offline/local fallback: Gemini request failed ({exc}); using D1 quality gate + 4-CNN ensemble."
+            )
 
-    raise RuntimeError(
-        "No LLM API key found. Set LLM_API_KEY + LLM_BASE_URL, OPENROUTER_API_KEY, or GOOGLE_API_KEY."
+    return _offline_fallback(
+        "Offline/local mode: Vision LLM API key not configured; using local OpenCV D1 quality gate and 4-CNN ensemble."
     )

@@ -5,3 +5,9 @@
 {"request_id": "edad8287-f94", "decision": "APPROVED", "final_label": "healthy", "reviewer_notes": "", "reviewed_at_utc": "2026-12-04T22:13:03.825184+00:00"}
 {"request_id": "5771fb1c2e64", "decision": "APPROVED", "final_label": "lumpy_skin", "reviewer_notes": "[Omega Vet Sign-Off] Verified via E2E automated check", "reviewed_at_utc": "2026-12-06T22:10:04.703323+00:00"}
 {"request_id": "ab029add07e9", "decision": "APPROVED", "final_label": "lumpy_skin", "reviewer_notes": "[Omega Vet Sign-Off] Verified Grad-CAM lesion focus and clinical signs.", "reviewed_at_utc": "2026-12-07T05:56:01.356535+00:00"}
+{"request_id": "71fe7952a5eb", "decision": "APPROVED", "final_label": "healthy", "reviewer_notes": "[Omega Vet Sign-Off] Verified Grad-CAM lesion focus and clinical signs.", "reviewed_at_utc": "2026-12-08T22:57:46.772549+00:00"}
+{"request_id": "f3fbcaed-8d3", "decision": "ESCALATED", "final_label": "healthy", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:02:24.070734+00:00"}
+{"request_id": "71538815-016", "decision": "OVERRIDDEN", "final_label": "healthy", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:02:34.675911+00:00"}
+{"request_id": "71538815-016", "decision": "ESCALATED", "final_label": "healthy", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:02:40.957132+00:00"}
+{"request_id": "a3714582-5c6", "decision": "ESCALATED", "final_label": "lumpy_skin", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:15:05.006630+00:00"}
+{"request_id": "7b037a3b-f27", "decision": "APPROVED", "final_label": "mastitis", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:31:46.051241+00:00"}

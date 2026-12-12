@@ -395,6 +395,10 @@ def predict_all_models(
         }
 
     warnings: list[str] = []
+    if detection.get("llm_skipped"):
+        warnings.append(
+            "Vision LLM pre-check skipped (offline/no API key); running local D1 quality gate + 4-CNN ensemble."
+        )
     if not img_cal["calibrated"]:
         warnings.append(f"Image calibration notice: {img_cal['status']}.")
     if detection["OnlyCowNoseDetected"]:

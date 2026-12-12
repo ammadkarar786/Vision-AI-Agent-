@@ -141,8 +141,11 @@
       btn.addEventListener("mouseleave", () => popover.classList.add("hidden"));
       btn.addEventListener("click", async () => {
         popover.classList.add("hidden");
-        await api(`/api/demo/scenario/${sc.id}`, { method: "POST" });
-        showToast(`Activated ${sc.label} (CRIM ${sc.expected_crim}/100 ${sc.posture})`);
+        const res = await api(`/api/demo/scenario/${sc.id}`, { method: "POST" });
+        const regNote = res.auto_registered_risk_id
+          ? ` — Auto-registered ${res.auto_registered_risk_id} in AI Risk Registry`
+          : " — Cleared auto scenario risks";
+        showToast(`Activated ${sc.label} (CRIM ${sc.expected_crim}/100 ${sc.posture})${regNote}`);
         await refreshAll();
       });
     });
@@ -551,12 +554,42 @@
   }
 
   function renderRisksAndRacci(d) {
+    document.getElementById("riskCountBadge").textContent = d.risks.length;
+
+    const presetWrap = document.getElementById("manualPresetBtns");
+    if (presetWrap) {
+      const presets = d.manual_risk_presets || [];
+      presetWrap.innerHTML = presets
+        .map(
+          (p) =>
+            `<button type="button" class="preset-btn" data-preset-id="${esc(p.id)}">${esc(p.label)}</button>`
+        )
+        .join("");
+      presetWrap.querySelectorAll("[data-preset-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = presets.find((x) => x.id === btn.dataset.presetId);
+          if (!p) return;
+          const form = document.getElementById("addRiskForm");
+          Object.entries(p).forEach(([k, v]) => {
+            if (form.elements[k]) form.elements[k].value = v;
+          });
+          showToast(`Pre-filled ${p.label}. Review fields and click Save to Risk Register.`);
+        });
+      });
+    }
+
     document.getElementById("riskTableBody").innerHTML = d.risks
       .map((r) => {
         const badgeCls = `bg-${r.monitoring_status}`;
+        const numPart = Number(String(r.risk_id).split("-").pop() || 0);
+        const srcHtml = r.scenario_tag
+          ? '<div class="src-pill src-auto">Auto-CRIM</div>'
+          : numPart > 5
+            ? '<div class="src-pill src-manual">Manual Entry</div>'
+            : '<div class="src-pill src-base">Baseline</div>';
         return `
         <tr data-risk-id="${esc(r.risk_id)}">
-          <td><strong>${esc(r.risk_id)}</strong><br/><span style="color:#475569">${esc(r.farm_unit)}</span></td>
+          <td><strong>${esc(r.risk_id)}</strong><br/><span style="color:#475569">${esc(r.farm_unit)}</span>${srcHtml}</td>
           <td><strong>${esc(r.system_purpose)}</strong></td>
           <td><strong>A:</strong> ${esc(r.owner_accountable)}<br/><strong>R:</strong> ${esc(r.owner_responsible)}</td>
           <td>${esc(r.data_sensitivity)}</td>

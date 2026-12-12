@@ -27,7 +27,7 @@ from database import (
     now_pkt_iso,
     rows_to_dicts,
 )
-from demo_data import RACCI_MATRIX, SCENARIOS, apply_scenario, load_demo_dataset, seed_baseline
+from demo_data import MANUAL_RISK_PRESETS, RACCI_MATRIX, SCENARIOS, apply_scenario, load_demo_dataset, seed_baseline
 from upstream_client import (
     UPSTREAM_BASE,
     compute_crim_score,
@@ -167,6 +167,7 @@ async def get_dashboard(unit: str = "ALL") -> dict[str, Any]:
         "racci_matrix": RACCI_MATRIX,
         "simulator": sim,
         "scenarios": SCENARIOS,
+        "manual_risk_presets": MANUAL_RISK_PRESETS,
         "breed_parity": breed_parity,
         "kpis": {
             "total_cattle": sum(f["total_cattle"] for f in farms),
@@ -238,10 +239,13 @@ async def api_demo_load() -> dict[str, Any]:
 
 @app.post("/api/demo/reset")
 async def api_demo_reset() -> dict[str, Any]:
-    """Reset simulator to Baseline Optimal and clear simulated demo scans."""
+    """Reset simulator to Baseline Optimal and clear simulated demo scans plus demo/manual extra risks."""
     with get_conn() as conn:
         conn.execute("DELETE FROM vet_verifications WHERE scan_id IN (SELECT scan_id FROM farm_scans WHERE is_demo = 1)")
         conn.execute("DELETE FROM farm_scans WHERE is_demo = 1")
+        conn.execute(
+            "DELETE FROM risk_register WHERE risk_id NOT IN ('OMG-RSK-01','OMG-RSK-02','OMG-RSK-03','OMG-RSK-04','OMG-RSK-05')"
+        )
         conn.execute("UPDATE simulator_state SET demo_loaded = 0 WHERE id = 1")
         sc = apply_scenario(conn, "baseline")
     return {"status": "ok", "scenario": sc}
@@ -249,12 +253,13 @@ async def api_demo_reset() -> dict[str, Any]:
 
 @app.post("/api/demo/scenario/{scenario_id}")
 async def api_apply_scenario(scenario_id: str) -> dict[str, Any]:
-    """Activate one of the Blueprint Section 9 scenarios (baseline, scenario_a..e)."""
+    """Activate Baseline Optimal or Jury Scenarios 1-4 and auto-register any associated risk entry."""
     if scenario_id not in SCENARIOS:
         raise HTTPException(status_code=404, detail=f"Scenario {scenario_id} not found")
     with get_conn() as conn:
         sc = apply_scenario(conn, scenario_id)
-    return {"status": "ok", "scenario": sc}
+    auto_rid = sc["risk_entry"]["risk_id"] if sc.get("risk_entry") else None
+    return {"status": "ok", "scenario": sc, "auto_registered_risk_id": auto_rid}
 
 
 @app.post("/api/farmer/upload")

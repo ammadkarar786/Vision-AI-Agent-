@@ -114,16 +114,16 @@ SCENARIOS: dict[str, dict[str, Any]] = {
         "arise_scores": {"Algorithm": 18, "Regulatory": 15, "Infrastructure": 22, "Security": 14, "Ethical": 24},
         "risk_entry": None,
     },
-    "scenario_a": {
-        "id": "scenario_a",
-        "label": "Scenario A: LSD Nodules (Shed B)",
-        "short": "Scenario A: LSD Shed B",
+    "scenario_1": {
+        "id": "scenario_1",
+        "label": "Jury 1: LSD Outbreak (Shed B)",
+        "short": "Jury 1: LSD Outbreak (Shed B)",
         "target_unit": "Sahiwal ODF-3 (Herd H-02)",
-        "arise_domain": "Safety & Algorithm Risk",
+        "arise_domain": "Algorithm Risk",
         "trigger": "4 dermal nodule detections (>84% calibrated conf) in Sahiwal Shed B.",
         "expected_crim": 73,
         "posture": "RED",
-        "action_preview": "Dispatches Grad-CAM heatmaps to 24/7 Vet ICU, locks Shed B movement & opens OMG-RSK-06.",
+        "action_preview": "Dispatches Grad-CAM heatmaps to 24/7 Vet ICU, locks Shed B movement & auto-registers OMG-RSK-06.",
         "racci_ball": "Chief Vet ODF-3 (A) • Dispatch MTTVE < 15m",
         "mttve_minutes": 5.4,
         "milk_purity_pct": 100.0,
@@ -132,10 +132,10 @@ SCENARIOS: dict[str, dict[str, Any]] = {
         "sahiwal_recall_pct": 95.1,
         "sahiwal_gate_pct": 75,
         "sla_minutes": 118,
-        "arise_scores": {"Algorithm": 62, "Regulatory": 74, "Infrastructure": 31, "Security": 16, "Ethical": 42},
+        "arise_scores": {"Algorithm": 78, "Regulatory": 68, "Infrastructure": 31, "Security": 16, "Ethical": 42},
         "risk_entry": {
             "risk_id": "OMG-RSK-06",
-            "system_purpose": "Shed B Dermal Nodule Screener — Acute Lumpy Skin Cluster (4 Cows >84% Conf)",
+            "system_purpose": "Shed B Dermal Nodule Screener: Acute Lumpy Skin Cluster (4 Cows >84% Conf)",
             "owner_accountable": "Chief Vet (ODF-3 24/7 ICU)",
             "owner_responsible": "FarmOps & Parlour Lead",
             "data_sensitivity": "High",
@@ -144,24 +144,24 @@ SCENARIOS: dict[str, dict[str, Any]] = {
             "controls_in_place": "Grad-CAM + GrabCut M1 audit, Shed B quarantine perimeter, vector netting",
             "residual_rating": "Medium-High (10)",
             "monitoring_status": "RED",
-            "incident_history": "CRIM auto-triggered Scenario A: 4 Holstein/Crossbred cows flagged in H-02.",
+            "incident_history": "CRIM auto-registered Jury Scenario 1: 4 cattle flagged in Shed B H-02.",
             "review_frequency": "Shift-by-Shift",
             "active_action_ball": "Chief Vet (ODF-3 24/7 ICU)",
             "racci_json": json.dumps({"A": "Chief Vet", "R": "FarmOps Lead", "C": "Lead ML Scientist", "I": "CAIO / CISO"}),
             "farm_unit": "ODF-3",
-            "scenario_tag": "scenario_a",
+            "scenario_tag": "scenario_1",
         },
     },
-    "scenario_b": {
-        "id": "scenario_b",
-        "label": "Scenario B: Mastitis Spike (80-Bail)",
-        "short": "Scenario B: Mastitis 80-Bail",
+    "scenario_2": {
+        "id": "scenario_2",
+        "label": "Jury 2: Mastitis Spike (80-Bail)",
+        "short": "Jury 2: Mastitis Spike (80-Bail)",
         "target_unit": "Sahiwal 80-Bail Rotary & Okara 4°C",
-        "arise_domain": "Algorithm & Regulatory Risk",
+        "arise_domain": "Regulatory Risk",
         "trigger": "11 udder-cam mastitis flags during morning rotary milking shift.",
         "expected_crim": 44,
         "posture": "AMBER",
-        "action_preview": "Auto-diverts milk line prior to 4°C plate chilling, preserving 100% B2B tank purity (162.4K L).",
+        "action_preview": "Diverts milk line prior to 4°C plate chilling, preserving 100% purity & auto-registers OMG-RSK-07.",
         "racci_ball": "Parlour Lead (R) • Milk Line Diversion",
         "mttve_minutes": 9.2,
         "milk_purity_pct": 100.0,
@@ -170,10 +170,10 @@ SCENARIOS: dict[str, dict[str, Any]] = {
         "sahiwal_recall_pct": 95.3,
         "sahiwal_gate_pct": 75,
         "sla_minutes": None,
-        "arise_scores": {"Algorithm": 48, "Regulatory": 52, "Infrastructure": 26, "Security": 14, "Ethical": 29},
+        "arise_scores": {"Algorithm": 48, "Regulatory": 62, "Infrastructure": 26, "Security": 14, "Ethical": 29},
         "risk_entry": {
             "risk_id": "OMG-RSK-07",
-            "system_purpose": "80-Bail DeLaval Rotary Udder Guard — Bulk Tank Mastitis Protection",
+            "system_purpose": "80-Bail DeLaval Rotary Udder Guard: Bulk Tank Mastitis Protection",
             "owner_accountable": "Chief Vet (ODF-3 24/7 ICU)",
             "owner_responsible": "FarmOps & Parlour Lead",
             "data_sensitivity": "High",
@@ -182,62 +182,24 @@ SCENARIOS: dict[str, dict[str, Any]] = {
             "controls_in_place": "Automated pre-chiller milk valve diversion + OP-... withdrawal PDFs (72h)",
             "residual_rating": "Medium (6)",
             "monitoring_status": "AMBER",
-            "incident_history": "CRIM auto-triggered Scenario B: 11 cows diverted before Okara 4°C plate chilling.",
+            "incident_history": "CRIM auto-registered Jury Scenario 2: 11 cows diverted before Okara 4°C plate chilling.",
             "review_frequency": "Shift-by-Shift",
             "active_action_ball": "FarmOps & Parlour Lead",
             "racci_json": json.dumps({"A": "Chief Vet", "R": "Parlour Lead", "C": "CISO / Compliance", "I": "CAIO"}),
             "farm_unit": "ODF-2",
-            "scenario_tag": "scenario_b",
+            "scenario_tag": "scenario_2",
         },
     },
-    "scenario_c": {
-        "id": "scenario_c",
-        "label": "Scenario C: FMD Alert & SLA Lock",
-        "short": "Scenario C: FMD Quarantine",
-        "target_unit": "Kasur ODF-1 & Sahiwal ODF-3",
-        "arise_domain": "Regulatory Risk",
-        "trigger": "2 muzzle/gait Foot-and-Mouth detections triggering zero-tolerance containment.",
-        "expected_crim": 84,
-        "posture": "RED",
-        "action_preview": "Locks inter-farm cattle movement, starts <2h statutory SLA timer & alerts CISO/Chief Vet.",
-        "racci_ball": "CISO / Compliance (A) & Chief Vet (R) — <2h SLA",
-        "mttve_minutes": 4.1,
-        "milk_purity_pct": 100.0,
-        "diverted_cows": 18,
-        "suspended_cameras": 0,
-        "sahiwal_recall_pct": 95.0,
-        "sahiwal_gate_pct": 75,
-        "sla_minutes": 94,
-        "arise_scores": {"Algorithm": 68, "Regulatory": 92, "Infrastructure": 38, "Security": 25, "Ethical": 45},
-        "risk_entry": {
-            "risk_id": "OMG-RSK-08",
-            "system_purpose": "Muzzle/Hoof FMD Early Contagion Containment & Statutory Livestock Notification",
-            "owner_accountable": "CISO / Compliance",
-            "owner_responsible": "Chief Vet (ODF-3 24/7 ICU)",
-            "data_sensitivity": "Restricted",
-            "arise_domain": "Regulatory Risk",
-            "inherent_score": 25,
-            "controls_in_place": "Inter-farm movement lock, 100% EXIF GPS scrub, <2h statutory SLA timer",
-            "residual_rating": "High (12)",
-            "monitoring_status": "RED",
-            "incident_history": "CRIM auto-triggered Scenario C: 2 FMD alerts in Kasur ODF-1 quarantine pen.",
-            "review_frequency": "Continuous",
-            "active_action_ball": "CISO / Compliance",
-            "racci_json": json.dumps({"A": "CISO / Compliance", "R": "Chief Vet", "C": "CAIO / CTO", "I": "FarmOps Lead"}),
-            "farm_unit": "ODF-1",
-            "scenario_tag": "scenario_c",
-        },
-    },
-    "scenario_d": {
-        "id": "scenario_d",
-        "label": "Scenario D: Mist-Fan & Dust Blur",
-        "short": "Scenario D: Mist-Fan Blur",
+    "scenario_3": {
+        "id": "scenario_3",
+        "label": "Jury 3: Mist-Fan Lens Blur",
+        "short": "Jury 3: Mist-Fan Lens Blur",
         "target_unit": "Sahiwal ODF-3 Climate Sheds",
         "arise_domain": "Infrastructure Risk",
         "trigger": "Evaporative mist-fan condensation fogs 18 shed cameras (Laplacian variance < 100).",
         "expected_crim": 46,
         "posture": "AMBER",
-        "action_preview": "Triggers D1 Blur Kill-Switch across 18 cameras, blocking 44 false positives until lens wipe.",
+        "action_preview": "Triggers D1 Blur Kill-Switch across 18 cameras, blocking 44 false positives & auto-registers OMG-RSK-08.",
         "racci_ball": "FarmOps Shift Lead (R) • Lens Cleaning Dispatch",
         "mttve_minutes": 10.6,
         "milk_purity_pct": 100.0,
@@ -248,8 +210,8 @@ SCENARIOS: dict[str, dict[str, Any]] = {
         "sla_minutes": None,
         "arise_scores": {"Algorithm": 36, "Regulatory": 20, "Infrastructure": 79, "Security": 15, "Ethical": 26},
         "risk_entry": {
-            "risk_id": "OMG-RSK-09",
-            "system_purpose": "Climate-Shed Evaporative Mist & Sand-Dust Optical Quality Circuit Breaker",
+            "risk_id": "OMG-RSK-08",
+            "system_purpose": "Climate-Shed Evaporative Mist & Sand-Dust Optical Kill-Switch",
             "owner_accountable": "CISO / Compliance",
             "owner_responsible": "Lead ML / Data Scientist",
             "data_sensitivity": "Moderate",
@@ -258,53 +220,90 @@ SCENARIOS: dict[str, dict[str, Any]] = {
             "controls_in_place": "D1 Laplacian Blur (<100) + Contrast Gate auto-suspends degraded feeds",
             "residual_rating": "Low-Med (5)",
             "monitoring_status": "AMBER",
-            "incident_history": "CRIM auto-triggered Scenario D: 18 cameras suspended; 44 false positives blocked.",
+            "incident_history": "CRIM auto-registered Jury Scenario 3: 18 cameras paused; 44 false positives blocked.",
             "review_frequency": "Shift-by-Shift",
             "active_action_ball": "FarmOps & Parlour Lead",
             "racci_json": json.dumps({"A": "CISO / Compliance", "R": "Lead ML Scientist", "C": "FarmOps Lead", "I": "CAIO"}),
             "farm_unit": "ODF-3",
-            "scenario_tag": "scenario_d",
+            "scenario_tag": "scenario_3",
         },
     },
-    "scenario_e": {
-        "id": "scenario_e",
-        "label": "Scenario E: Breed Parity Drift",
-        "short": "Scenario E: Breed Parity Drift",
-        "target_unit": "Kasur & Sahiwal Zebu Herds",
-        "arise_domain": "Ethical Risk",
-        "trigger": "Seasonal dark coat shift drops Sahiwal/Zebu recall to 89.2% (<95% parity gate).",
-        "expected_crim": 57,
-        "posture": "AMBER",
-        "action_preview": "Lowers Zebu human-review gate (75% -> 60%) & queues misclassified frames for Dataset v2.",
-        "racci_ball": "Lead ML Scientist (R) • Dataset v2 Calibration",
-        "mttve_minutes": 11.2,
+    "scenario_4": {
+        "id": "scenario_4",
+        "label": "Jury 4: Ed25519 Weight Tamper (403)",
+        "short": "Jury 4: Ed25519 Tamper (403)",
+        "target_unit": "Karachi HQ Edge & ODF-3 Nodes",
+        "arise_domain": "Security Risk",
+        "trigger": "SHA-256 & Ed25519 mismatch detected on edge INT8 checkpoint during startup probe.",
+        "expected_crim": 91,
+        "posture": "RED",
+        "action_preview": "Enforces HTTP 403 fail-closed halt on affected node, alerts CISO/CAIO & auto-registers OMG-RSK-09.",
+        "racci_ball": "CISO / Compliance (A) • Ed25519 Key Rotation",
+        "mttve_minutes": 3.8,
         "milk_purity_pct": 100.0,
-        "diverted_cows": 2,
-        "suspended_cameras": 0,
-        "sahiwal_recall_pct": 89.2,
-        "sahiwal_gate_pct": 60,
-        "sla_minutes": None,
-        "arise_scores": {"Algorithm": 64, "Regulatory": 24, "Infrastructure": 23, "Security": 15, "Ethical": 82},
+        "diverted_cows": 0,
+        "suspended_cameras": 4,
+        "sahiwal_recall_pct": 95.4,
+        "sahiwal_gate_pct": 75,
+        "sla_minutes": 105,
+        "arise_scores": {"Algorithm": 40, "Regulatory": 65, "Infrastructure": 58, "Security": 95, "Ethical": 30},
         "risk_entry": {
-            "risk_id": "OMG-RSK-10",
-            "system_purpose": "Cross-Breed Fairness Monitor (Holstein-Friesian vs. Dark-Coat Sahiwal/Zebu)",
-            "owner_accountable": "CAIO / CTO (Karachi HQ)",
+            "risk_id": "OMG-RSK-09",
+            "system_purpose": "Edge INT8 Weight Tamper Detection: Fail-Closed HTTP 403 Halt",
+            "owner_accountable": "CISO / Compliance",
             "owner_responsible": "Lead ML / Data Scientist",
-            "data_sensitivity": "Moderate",
-            "arise_domain": "Ethical Risk",
-            "inherent_score": 16,
-            "controls_in_place": "Dynamic threshold shift (75% -> 60% for Zebu) + mandatory vet HITL + Dataset v2 queue",
-            "residual_rating": "Medium (7)",
-            "monitoring_status": "AMBER",
-            "incident_history": "CRIM auto-triggered Scenario E: Sahiwal recall dipped to 89.2% during coat shift.",
-            "review_frequency": "Monthly",
-            "active_action_ball": "Lead ML / Data Scientist",
-            "racci_json": json.dumps({"A": "CAIO / CTO", "R": "Lead ML Scientist", "C": "Chief Vet", "I": "CISO"}),
-            "farm_unit": "ODF-1",
-            "scenario_tag": "scenario_e",
+            "data_sensitivity": "Restricted",
+            "arise_domain": "Security Risk",
+            "inherent_score": 25,
+            "controls_in_place": "Ed25519 + SHA-256 boot verification, HTTP 403 fail-closed halt, isolated camera VLANs",
+            "residual_rating": "Medium-High (9)",
+            "monitoring_status": "RED",
+            "incident_history": "CRIM auto-registered Jury Scenario 4: Simulated edge checkpoint byte tamper blocked (403).",
+            "review_frequency": "Continuous",
+            "active_action_ball": "CISO / Compliance",
+            "racci_json": json.dumps({"A": "CISO / Compliance", "R": "Lead ML Scientist", "C": "CAIO / CTO", "I": "Chief Vet"}),
+            "farm_unit": "HQ-KHI",
+            "scenario_tag": "scenario_4",
         },
     },
 }
+
+MANUAL_RISK_PRESETS: list[dict[str, Any]] = [
+    {
+        "id": "manual_1",
+        "label": "Manual 1: Cross-Breed Coat Parity Drift",
+        "system_purpose": "Cross-Breed Fairness Monitor: Sahiwal/Zebu Dark-Coat Recall Drift (89.2% < 95%)",
+        "owner_accountable": "CAIO / CTO (Karachi HQ)",
+        "owner_responsible": "Lead ML / Data Scientist",
+        "data_sensitivity": "Moderate",
+        "arise_domain": "Ethical Risk",
+        "inherent_score": 16,
+        "controls_in_place": "Dynamic threshold shift (75% -> 60% for Zebu) + mandatory vet HITL + Dataset v2 queue",
+        "residual_rating": "Medium (7)",
+        "monitoring_status": "AMBER",
+        "incident_history": "Manual Jury Case 1: Seasonal dark coat shift dipped Sahiwal/Zebu recall to 89.2%.",
+        "review_frequency": "Monthly",
+        "active_action_ball": "Lead ML / Data Scientist",
+        "farm_unit": "ODF-1",
+    },
+    {
+        "id": "manual_2",
+        "label": "Manual 2: FMD Contagion & Statutory <2h Notice",
+        "system_purpose": "Muzzle/Hoof FMD Early Contagion Containment & Statutory <2h Outbreak Notice",
+        "owner_accountable": "CISO / Compliance",
+        "owner_responsible": "Chief Vet (ODF-3 24/7 ICU)",
+        "data_sensitivity": "Restricted",
+        "arise_domain": "Regulatory Risk",
+        "inherent_score": 25,
+        "controls_in_place": "Inter-farm cattle movement lock, 100% EXIF GPS scrub, <2h statutory SLA notification",
+        "residual_rating": "High (12)",
+        "monitoring_status": "RED",
+        "incident_history": "Manual Jury Case 2: Suspected FMD lesion alert in quarantine pen requiring immediate statutory report.",
+        "review_frequency": "Continuous",
+        "active_action_ball": "Chief Vet (ODF-3 24/7 ICU)",
+        "farm_unit": "ODF-1",
+    },
+]
 
 
 def seed_baseline(conn: sqlite3.Connection) -> None:
@@ -491,8 +490,8 @@ def seed_baseline(conn: sqlite3.Connection) -> None:
             actions,
         )
 
-    # Seed simulator_state row (id=1)
-    sim = conn.execute("SELECT id FROM simulator_state WHERE id = 1").fetchone()
+    # Seed simulator_state row (id=1) or reset unknown legacy scenario id
+    sim = conn.execute("SELECT id, active_scenario FROM simulator_state WHERE id = 1").fetchone()
     if not sim:
         b = SCENARIOS["baseline"]
         conn.execute(
@@ -517,6 +516,32 @@ def seed_baseline(conn: sqlite3.Connection) -> None:
                 b["sahiwal_recall_pct"],
                 b["sahiwal_gate_pct"],
                 None,
+                b["action_preview"],
+                json.dumps(b["arise_scores"]),
+                now_str,
+            ),
+        )
+    elif sim["active_scenario"] not in SCENARIOS:
+        b = SCENARIOS["baseline"]
+        conn.execute(
+            """
+            UPDATE simulator_state
+            SET active_scenario = ?, crim_score = ?, crim_posture = ?, mttve_minutes = ?,
+                milk_purity_pct = ?, diverted_cows = ?, suspended_cameras = ?,
+                sahiwal_recall_pct = ?, sahiwal_gate_pct = ?, sla_deadline_pkt = NULL,
+                active_headline = ?, arise_scores_json = ?, updated_at_pkt = ?
+            WHERE id = 1
+            """,
+            (
+                "baseline",
+                b["expected_crim"],
+                b["posture"],
+                b["mttve_minutes"],
+                b["milk_purity_pct"],
+                b["diverted_cows"],
+                b["suspended_cameras"],
+                b["sahiwal_recall_pct"],
+                b["sahiwal_gate_pct"],
                 b["action_preview"],
                 json.dumps(b["arise_scores"]),
                 now_str,
@@ -795,7 +820,7 @@ def load_demo_dataset(conn: sqlite3.Connection) -> int:
 
 
 def apply_scenario(conn: sqlite3.Connection, scenario_id: str) -> dict[str, Any]:
-    """Activate Baseline Optimal or Scenario A-E and update CRIM/Risk Register state."""
+    """Activate Baseline Optimal or Jury Scenario 1-4 and auto-register/accumulate Risk Register entries."""
     if scenario_id not in SCENARIOS:
         raise ValueError(f"Unknown scenario_id: {scenario_id}")
     sc = SCENARIOS[scenario_id]
@@ -833,10 +858,24 @@ def apply_scenario(conn: sqlite3.Connection, scenario_id: str) -> dict[str, Any]
         ),
     )
 
-    # Remove old auto-generated scenario risk entries cleanly on switch, then add active scenario risk
-    conn.execute("DELETE FROM risk_register WHERE scenario_tag IS NOT NULL")
-    if sc["risk_entry"] is not None:
-        r = sc["risk_entry"]
+    if sc["risk_entry"] is None:
+        # Returning to Baseline Optimal clears auto-generated scenario risk entries
+        conn.execute("DELETE FROM risk_register WHERE scenario_tag IS NOT NULL")
+        return sc
+
+    r = sc["risk_entry"]
+    exists = conn.execute("SELECT 1 FROM risk_register WHERE risk_id = ?", (r["risk_id"],)).fetchone()
+    if exists:
+        conn.execute(
+            """
+            UPDATE risk_register
+            SET monitoring_status = ?, incident_history = ?, created_at_pkt = ?, scenario_tag = ?
+            WHERE risk_id = ?
+            """,
+            (r["monitoring_status"], r["incident_history"], now_str, r["scenario_tag"], r["risk_id"]),
+        )
+        badge = f"RE-TRIGGERED ({sc['posture']})"
+    else:
         conn.execute(
             """
             INSERT INTO risk_register (
@@ -866,19 +905,21 @@ def apply_scenario(conn: sqlite3.Connection, scenario_id: str) -> dict[str, Any]
                 now_str,
             ),
         )
-        conn.execute(
-            """
-            INSERT INTO risk_action_history (
-                risk_id, timestamp_pkt, actor_name, actor_role, status_badge, verification_note
-            ) VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (
-                r["risk_id"],
-                now_str,
-                "CRIM Engine (Auto-Circuit Breaker)",
-                "Continuous Risk Intelligence Management",
-                sc["posture"],
-                sc["action_preview"],
-            ),
-        )
+        badge = f"AUTO-REGISTERED ({sc['posture']})"
+
+    conn.execute(
+        """
+        INSERT INTO risk_action_history (
+            risk_id, timestamp_pkt, actor_name, actor_role, status_badge, verification_note
+        ) VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (
+            r["risk_id"],
+            now_str,
+            "CRIM Engine (Auto-Circuit Breaker)",
+            "Continuous Risk Intelligence Management",
+            badge,
+            sc["action_preview"],
+        ),
+    )
     return sc

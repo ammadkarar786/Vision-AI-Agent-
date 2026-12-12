@@ -21,7 +21,7 @@
       <button type="button" class="rtab active" data-tab="caio">CAIO Command Center</button>
       <button type="button" class="rtab" data-tab="farmer">Farmer Upload</button>
       <button type="button" class="rtab" data-tab="vet">Vet Verification <span class="tab-badge" id="vetPendingBadge">0</span></button>
-      <button type="button" class="rtab" data-tab="risks">Risk Register &amp; RACCI</button>
+      <button type="button" class="rtab" data-tab="risks">AI Risk Register &amp; RACCI <span class="tab-badge" id="riskCountBadge" style="background:var(--navy);">5</span></button>
     </nav>
 
     <div class="tb-actions">
@@ -380,6 +380,10 @@
         </div>
         <button type="button" class="btn btn-sm btn-outline" id="btnCloseAddRisk">&times;</button>
       </div>
+      <div class="preset-strip">
+        <span class="preset-lbl">Quick-Fill Manual Jury Scenarios (2 Extra):</span>
+        <div class="preset-btns" id="manualPresetBtns"></div>
+      </div>
       <form id="addRiskForm" class="form-grid">
         <div class="fg fg-full">
           <label>1. System / Tool Name &amp; Purpose</label>
@@ -462,6 +466,10 @@
         <div class="fg">
           <label>Active Action Ball</label>
           <input name="active_action_ball" value="Lead ML / Data Scientist" />
+        </div>
+        <div class="fg fg-full">
+          <label>9. Incident History / Jury Case Note</label>
+          <input name="incident_history" value="Manual CAIO entry created from Command Center." />
         </div>
         <div class="fg fg-full form-actions">
           <button type="submit" class="btn btn-primary">Save to Risk Register</button>

@@ -1,0 +1,6 @@
+.env
+.env.*
+cow_disease_app/.env
+report/
+__pycache__/
+*.pyc

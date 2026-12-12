@@ -484,6 +484,44 @@ code {
 .rp-C { background: #FEF3C7; color: #92400E; }
 .rp-I { background: #F1F5F9; color: #475569; }
 .header-actions-row { display: flex; gap: 8px; }
+.preset-strip {
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+}
+.preset-lbl {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--emerald);
+  margin-bottom: 6px;
+}
+.preset-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.preset-btn {
+  background: #FFFFFF;
+  border: 1.5px solid var(--emerald);
+  color: var(--emerald);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.preset-btn:hover { background: var(--emerald); color: #FFFFFF; }
+.src-pill {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.src-auto { background: #FEE2E2; color: #B91C1C; }
+.src-manual { background: #E0E7FF; color: #1E3A8A; }
+.src-base { background: #F1F5F9; color: #475569; }
 
 @media (max-width: 1150px) {
   .kpi-grid { grid-template-columns: repeat(3, 1fr); }
