@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Governed Vision AI for Dairy Cattle Health — 30s Code Film</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage-wrap">
+      <div id="stage-slot">
+        <div id="stage">
+          <!-- Shot 1 (0.0–4.5 s) -->
+          <div class="shot" id="s01">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-bottom-left">
+              <div class="copy-plate">
+                <h1 class="copy-title">Walk-Through Scanning Lane</h1>
+                <p class="copy-sub">Hands-free capture. GPS scrubbed.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 2 (4.5–9.0 s) -->
+          <div class="shot" id="s02">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-top-left">
+              <div class="copy-plate plate-amber">
+                <h1 class="copy-title">Two Front-Door Gates</h1>
+                <p class="copy-sub">Vision LLM + D1 Quality Filter</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 3 (9.0–13.5 s) -->
+          <div class="shot" id="s03">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-top-left">
+              <div class="copy-plate plate-cyan">
+                <h1 class="copy-title">Ed25519 Signed 4-CNN Ensemble</h1>
+                <p class="copy-sub">Four models vote together</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 4 (13.5–18.0 s) -->
+          <div class="shot" id="s04">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-bottom-left">
+              <div class="copy-plate">
+                <h1 class="copy-title">Honest Confidence + Visual Proof</h1>
+                <p class="copy-sub">LBFGS Calibration &amp; Grad-CAM</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 5 (18.0–22.5 s) -->
+          <div class="shot" id="s05">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-bottom-left">
+              <div class="copy-plate plate-amber">
+                <h1 class="copy-title">AI Assists. The Vet Decides.</h1>
+                <p class="copy-sub">Flagged cows diverted before milking</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 6 (22.5–26.5 s) -->
+          <div class="shot" id="s06">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-top-left">
+              <div class="copy-plate plate-coral">
+                <h1 class="copy-title">Real-Time AI Governance</h1>
+                <p class="copy-sub">CRIM Score &middot; Risk Register &middot; RACCI</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 7 (26.5–30.0 s) -->
+          <div class="shot" id="s07">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-center-lower">
+              <h1 class="s07-title">Governed Vision AI for Dairy Cattle Health</h1>
+              <p class="s07-sub">Safe &middot; Transparent &middot; Accountable</p>
+              <div class="s07-divider"></div>
+              <p class="s07-credit">Dept. of AI and Data Science &middot; Supervisor: Dr. Muhammad Farrukh Shahid</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="controls" aria-label="Film playback controls">
+      <button id="btn-play" class="ctrl-btn primary" type="button" title="Play (Space)">&#9654; Play</button>
+      <button id="btn-pause" class="ctrl-btn pause-btn" type="button" title="Pause (Space)">&#10074;&#10074; Pause</button>
+      <button id="btn-replay" class="ctrl-btn" type="button" title="Replay from 0.00 s">Replay</button>
+      <button id="btn-loop" class="ctrl-btn" type="button" title="Toggle looping playback">Loop: Off</button>
+
+      <div id="shot-markers" aria-label="Jump to shot"></div>
+
+      <div id="scrubber-wrap">
+        <input id="scrubber" type="range" min="0" max="30" step="0.033333" value="0" aria-label="Timeline scrubber" />
+      </div>
+
+      <div id="readout">
+        <span id="time-now">00.00</span> <span class="muted">/ 30.00 s</span>
+        &nbsp;&middot;&nbsp;
+        <span id="shot-now">S01 / 07</span>
+      </div>
+
+      <span class="ctrl-hint">Space: Play &middot; &larr;/&rarr;: Frame</span>
+      <button id="btn-full" class="ctrl-btn" type="button" title="Toggle fullscreen">Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- Classic scripts only so file:// playback works straight from disk -->
+  <script src="clock.js"></script>
+  <script src="helpers.js"></script>
+  <script src="shots/s01.js"></script>
+  <script src="shots/s02.js"></script>
+  <script src="shots/s03.js"></script>
+  <script src="shots/s04.js"></script>
+  <script src="shots/s05.js"></script>
+  <script src="shots/s06.js"></script>
+  <script src="shots/s07.js"></script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const isRender = params.get('render') === '1';
+      const initialTParam = parseFloat(params.get('t'));
+      const stage = document.getElementById('stage');
+      const stageSlot = document.getElementById('stage-slot');
+      const stageWrap = document.getElementById('stage-wrap');
+      const controlsEl = document.getElementById('controls');
+      const btnPlay = document.getElementById('btn-play');
+      const btnPause = document.getElementById('btn-pause');
+      const btnReplay = document.getElementById('btn-replay');
+      const btnLoop = document.getElementById('btn-loop');
+      const btnFull = document.getElementById('btn-full');
+      const scrubber = document.getElementById('scrubber');
+      const timeNow = document.getElementById('time-now');
+      const shotNow = document.getElementById('shot-now');
+      const markers = document.getElementById('shot-markers');
+
+      scrubber.max = String(DURATION);
+      scrubber.step = String(1 / FILM.fps);
+
+      // Build clickable shot marker buttons
+      const markerButtons = FILM.shots.map(function (s, idx) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'shot-dot';
+        b.textContent = String(idx + 1);
+        b.title = 'Shot ' + (idx + 1) + ': ' + s.label + ' (' + s.start.toFixed(1) + '–' + s.end.toFixed(1) + ' s)';
+        b.addEventListener('click', function () {
+          currentT = s.start;
+          playAnchorT = currentT;
+          playAnchorWall = performance.now();
+          seek(currentT);
+        });
+        markers.appendChild(b);
+        return { id: s.id, el: b, index: idx + 1 };
+      });
+
+      function fitStage() {
+        if (isRender) {
+          stage.style.transform = 'none';
+          stageSlot.style.width = FILM.width + 'px';
+          stageSlot.style.height = FILM.height + 'px';
+          return;
+        }
+        const availW = stageWrap.clientWidth || window.innerWidth;
+        const ctrlH = controlsEl ? controlsEl.offsetHeight : 68;
+        const availH = stageWrap.clientHeight || Math.max(100, window.innerHeight - ctrlH);
+        const scale = Math.min(availW / FILM.width, availH / FILM.height);
+        stageSlot.style.width = Math.round(FILM.width * scale) + 'px';
+        stageSlot.style.height = Math.round(FILM.height * scale) + 'px';
+        stage.style.transform = 'scale(' + scale.toFixed(5) + ')';
+      }
+
+      let currentT = 0;
+      let playing = false;
+      let loop = false;
+      let rafId = null;
+      let playAnchorWall = 0;
+      let playAnchorT = 0;
+
+      window.onSeek = function (t, shotId) {
+        currentT = t;
+        timeNow.textContent = t.toFixed(2).padStart(5, '0');
+        scrubber.value = String(t);
+        const idx = FILM.shots.findIndex(function (s) { return s.id === shotId; });
+        shotNow.textContent = 'S' + String(idx + 1).padStart(2, '0') + ' / ' + String(FILM.shots.length).padStart(2, '0');
+        for (let i = 0; i < markerButtons.length; i++) {
+          markerButtons[i].el.classList.toggle('active', markerButtons[i].id === shotId);
+        }
+      };
+
+      function syncPlayButtons() {
+        btnPlay.classList.toggle('active', playing);
+        btnPause.classList.toggle('active', !playing);
+      }
+
+      function stopPlayback() {
+        playing = false;
+        syncPlayButtons();
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function tick(now) {
+        if (!playing) return;
+        let nextT = playAnchorT + (now - playAnchorWall) / 1000;
+        if (nextT >= DURATION) {
+          if (loop) {
+            playAnchorT = 0;
+            playAnchorWall = now;
+            nextT = 0;
+          } else {
+            seek(DURATION - 1e-4);
+            stopPlayback();
+            return;
+          }
+        }
+        seek(nextT);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startPlayback() {
+        if (isRender) return;
+        if (currentT >= DURATION - 0.05) {
+          currentT = 0;
+        }
+        playing = true;
+        syncPlayButtons();
+        playAnchorT = currentT;
+        playAnchorWall = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function togglePlay() {
+        if (playing) stopPlayback();
+        else startPlayback();
+      }
+
+      btnPlay.addEventListener('click', startPlayback);
+      btnPause.addEventListener('click', stopPlayback);
+      stage.addEventListener('click', function () {
+        if (!isRender) togglePlay();
+      });
+      btnReplay.addEventListener('click', function () {
+        currentT = 0;
+        seek(0);
+        startPlayback();
+      });
+      btnLoop.addEventListener('click', function () {
+        loop = !loop;
+        btnLoop.textContent = loop ? 'Loop: On' : 'Loop: Off';
+        btnLoop.classList.toggle('active', loop);
+      });
+      btnFull.addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      scrubber.addEventListener('input', function () {
+        const val = parseFloat(scrubber.value);
+        currentT = isNaN(val) ? 0 : val;
+        playAnchorT = currentT;
+        playAnchorWall = performance.now();
+        seek(currentT);
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (isRender) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          stopPlayback();
+          seek(Math.min(DURATION - 1 / FILM.fps, currentT + 1 / FILM.fps));
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          stopPlayback();
+          seek(Math.max(0, currentT - 1 / FILM.fps));
+        } else if (e.code === 'Home') {
+          e.preventDefault();
+          stopPlayback();
+          seek(0);
+        } else if (e.code === 'End') {
+          e.preventDefault();
+          stopPlayback();
+          seek(DURATION - 1 / FILM.fps);
+        }
+      });
+
+      window.addEventListener('resize', fitStage);
+
+      if (isRender) {
+        document.body.classList.add('render-mode');
+        fitStage();
+        const startT = !isNaN(initialTParam) ? initialTParam : 0;
+        Promise.resolve(document.fonts ? document.fonts.ready : null).then(function () {
+          seek(startT);
+          window.READY = true;
+        });
+      } else {
+        fitStage();
+        seek(0);
+        startPlayback();
+      }
+    })();
+  </script>
+</body>
+</html>

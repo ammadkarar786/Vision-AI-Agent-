@@ -1,0 +1,3206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Governed Vision AI for Dairy Cattle Health — 30s Code Film</title>
+  <style>
+:root {
+  --bg-a: #0B1520;
+  --bg-b: #132A2E;
+  --surface: #132232;
+  --surface-deep: #0E1A26;
+  --card-edge: rgba(207, 227, 245, 0.22);
+  --fg: #F4F7FA;
+  --muted: #A7BACB;
+  --emerald: #18D68F;
+  --amber: #F3C969;
+  --coral: #F05252;
+  --cyan: #5CD2F7;
+  --ink-dark: #071018;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  background: #060B11;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+#stage-wrap {
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+#stage-slot {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  flex-shrink: 0;
+}
+
+#stage {
+  width: 1920px;
+  height: 1080px;
+  position: relative;
+  overflow: hidden;
+  transform-origin: top left;
+  background: var(--bg-a);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+}
+
+.shot {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  background: var(--bg-a);
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.shot canvas.scene {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  display: block;
+  z-index: 1;
+}
+
+/* Copy overlays: strictly zero CSS transitions or animations */
+.copy-overlay {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  max-width: 980px;
+}
+
+.copy-overlay.pos-bottom-left {
+  left: 96px;
+  bottom: 66px;
+}
+
+#s04 .copy-overlay.pos-bottom-left {
+  max-width: 820px;
+}
+
+#s04 .copy-title {
+  font-size: 45px;
+}
+
+#s04 .copy-plate {
+  padding: 18px 26px 20px 24px;
+}
+
+.copy-overlay.pos-top-left {
+  left: 96px;
+  top: 58px;
+}
+
+.copy-overlay.pos-center-lower {
+  left: 96px;
+  right: 96px;
+  bottom: 132px;
+  max-width: none;
+  text-align: center;
+}
+
+.copy-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--emerald);
+  background: rgba(11, 21, 32, 0.86);
+  border: 1.5px solid rgba(24, 214, 143, 0.5);
+  border-radius: 999px;
+  padding: 8px 18px;
+  margin-bottom: 14px;
+}
+
+.copy-pill.pill-amber {
+  color: var(--amber);
+  border-color: rgba(243, 201, 105, 0.5);
+}
+
+.copy-pill.pill-cyan {
+  color: var(--cyan);
+  border-color: rgba(92, 210, 247, 0.5);
+}
+
+.copy-pill.pill-coral {
+  color: #FF8A8A;
+  border-color: rgba(240, 82, 82, 0.6);
+}
+
+.copy-plate {
+  display: inline-block;
+  background: rgba(11, 21, 32, 0.82);
+  border: 1px solid rgba(207, 227, 245, 0.18);
+  border-left: 5px solid var(--emerald);
+  border-radius: 18px;
+  padding: 20px 30px 22px 28px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+}
+
+.copy-plate.plate-amber {
+  border-left-color: var(--amber);
+}
+
+.copy-plate.plate-cyan {
+  border-left-color: var(--cyan);
+}
+
+.copy-plate.plate-coral {
+  border-left-color: var(--coral);
+}
+
+.copy-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--fg);
+}
+
+.copy-sub {
+  margin: 10px 0 0 0;
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.s07-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+
+.s07-sub {
+  margin: 20px 0 0 0;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--emerald);
+}
+
+.s07-divider {
+  width: 240px;
+  height: 2px;
+  background: rgba(207, 227, 245, 0.28);
+  margin: 32px auto 26px auto;
+}
+
+.s07-credit {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+/* Player Controls Bar (outside #stage) */
+#controls {
+  width: 100%;
+  min-height: 68px;
+  height: auto;
+  flex-shrink: 0;
+  background: #0A111A;
+  border-top: 1px solid rgba(207, 227, 245, 0.14);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 20px;
+  user-select: none;
+  z-index: 20;
+}
+
+.ctrl-btn {
+  height: 38px;
+  min-width: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(207, 227, 245, 0.2);
+  background: #132232;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ctrl-btn:hover {
+  background: #1C3147;
+  border-color: rgba(207, 227, 245, 0.36);
+}
+
+.ctrl-btn.active {
+  background: rgba(24, 214, 143, 0.18);
+  border-color: var(--emerald);
+  color: var(--emerald);
+}
+
+.ctrl-btn.primary {
+  min-width: 84px;
+  background: #132232;
+  border-color: rgba(24, 214, 143, 0.55);
+  color: var(--emerald);
+}
+
+.ctrl-btn.primary:hover {
+  background: rgba(24, 214, 143, 0.16);
+}
+
+.ctrl-btn.primary.active {
+  background: var(--emerald);
+  border-color: var(--emerald);
+  color: #061310;
+}
+
+.ctrl-btn.pause-btn {
+  min-width: 88px;
+  background: #132232;
+  border-color: rgba(243, 201, 105, 0.55);
+  color: var(--amber);
+}
+
+.ctrl-btn.pause-btn:hover {
+  background: rgba(243, 201, 105, 0.16);
+}
+
+.ctrl-btn.pause-btn.active {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #161104;
+}
+
+#scrubber-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+}
+
+#scrubber {
+  flex: 1 1 auto;
+  accent-color: var(--emerald);
+  cursor: pointer;
+  height: 6px;
+}
+
+#shot-markers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shot-dot {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(207, 227, 245, 0.18);
+  background: #101C29;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shot-dot:hover {
+  color: var(--fg);
+  border-color: rgba(207, 227, 245, 0.4);
+}
+
+.shot-dot.active {
+  background: rgba(92, 210, 247, 0.2);
+  border-color: var(--cyan);
+  color: var(--fg);
+}
+
+#readout {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 0 6px;
+}
+
+#readout .muted {
+  color: var(--muted);
+}
+
+.ctrl-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .ctrl-hint {
+    display: none;
+  }
+}
+
+/* Render Mode (?render=1): pure 1920x1080 stage, no controls, no scaling */
+body.render-mode {
+  background: var(--bg-a);
+}
+
+body.render-mode #app {
+  display: block;
+}
+
+body.render-mode #controls {
+  display: none !important;
+}
+
+body.render-mode #stage-wrap {
+  display: block;
+  width: 1920px;
+  height: 1080px;
+}
+
+body.render-mode #stage-slot,
+body.render-mode #stage {
+  width: 1920px;
+  height: 1080px;
+  transform: none !important;
+  box-shadow: none !important;
+  cursor: default !important;
+}
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <div id="stage-wrap">
+      <div id="stage-slot">
+        <div id="stage">
+          <!-- Shot 1 (0.0–4.5 s) -->
+          <div class="shot" id="s01">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-bottom-left">
+              <div class="copy-plate">
+                <h1 class="copy-title">Walk-Through Scanning Lane</h1>
+                <p class="copy-sub">Hands-free capture. GPS scrubbed.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 2 (4.5–9.0 s) -->
+          <div class="shot" id="s02">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-top-left">
+              <div class="copy-plate plate-amber">
+                <h1 class="copy-title">Two Front-Door Gates</h1>
+                <p class="copy-sub">Vision LLM + D1 Quality Filter</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 3 (9.0–13.5 s) -->
+          <div class="shot" id="s03">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-top-left">
+              <div class="copy-plate plate-cyan">
+                <h1 class="copy-title">Ed25519 Signed 4-CNN Ensemble</h1>
+                <p class="copy-sub">Four models vote together</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 4 (13.5–18.0 s) -->
+          <div class="shot" id="s04">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-bottom-left">
+              <div class="copy-plate">
+                <h1 class="copy-title">Honest Confidence + Visual Proof</h1>
+                <p class="copy-sub">LBFGS Calibration &amp; Grad-CAM</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 5 (18.0–22.5 s) -->
+          <div class="shot" id="s05">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-bottom-left">
+              <div class="copy-plate plate-amber">
+                <h1 class="copy-title">AI Assists. The Vet Decides.</h1>
+                <p class="copy-sub">Flagged cows diverted before milking</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 6 (22.5–26.5 s) -->
+          <div class="shot" id="s06">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-top-left">
+              <div class="copy-plate plate-coral">
+                <h1 class="copy-title">Real-Time AI Governance</h1>
+                <p class="copy-sub">CRIM Score &middot; Risk Register &middot; RACCI</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shot 7 (26.5–30.0 s) -->
+          <div class="shot" id="s07">
+            <canvas class="scene" width="1920" height="1080"></canvas>
+            <div class="copy-overlay pos-center-lower">
+              <h1 class="s07-title">Governed Vision AI for Dairy Cattle Health</h1>
+              <p class="s07-sub">Safe &middot; Transparent &middot; Accountable</p>
+              <div class="s07-divider"></div>
+              <p class="s07-credit">Dept. of AI and Data Science &middot; Supervisor: Dr. Muhammad Farrukh Shahid</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="controls" aria-label="Film playback controls">
+      <button id="btn-play" class="ctrl-btn primary" type="button" title="Play (Space)">&#9654; Play</button>
+      <button id="btn-pause" class="ctrl-btn pause-btn" type="button" title="Pause (Space)">&#10074;&#10074; Pause</button>
+      <button id="btn-replay" class="ctrl-btn" type="button" title="Replay from 0.00 s">Replay</button>
+      <button id="btn-loop" class="ctrl-btn" type="button" title="Toggle looping playback">Loop: Off</button>
+
+      <div id="shot-markers" aria-label="Jump to shot"></div>
+
+      <div id="scrubber-wrap">
+        <input id="scrubber" type="range" min="0" max="30" step="0.033333" value="0" aria-label="Timeline scrubber" />
+      </div>
+
+      <div id="readout">
+        <span id="time-now">00.00</span> <span class="muted">/ 30.00 s</span>
+        &nbsp;&middot;&nbsp;
+        <span id="shot-now">S01 / 07</span>
+      </div>
+
+      <span class="ctrl-hint">Space: Play &middot; &larr;/&rarr;: Frame</span>
+      <button id="btn-full" class="ctrl-btn" type="button" title="Toggle fullscreen">Fullscreen</button>
+    </div>
+  </div>
+
+  <!-- Classic scripts only so file:// playback works straight from disk -->
+  <script>
+// Shared deterministic timeline clock (classic script, works straight from file://)
+const FILM = {
+  fps: 30,
+  width: 1920,
+  height: 1080,
+  shots: [
+    { id: 's01', label: 'Scanning Lane',      start: 0.0,  end: 4.5,  out: { type: 'dissolve', dur: 0.4 } },
+    { id: 's02', label: 'Front-Door Gates',   start: 4.5,  end: 9.0,  out: { type: 'wipe',     dur: 0.4 } },
+    { id: 's03', label: '4-CNN Ensemble',     start: 9.0,  end: 13.5, out: { type: 'dissolve', dur: 0.4 } },
+    { id: 's04', label: 'Calib & Grad-CAM',   start: 13.5, end: 18.0, out: { type: 'wipe',     dur: 0.4 } },
+    { id: 's05', label: 'Vet Diversion Gate', start: 18.0, end: 22.5, out: { type: 'dissolve', dur: 0.4 } },
+    { id: 's06', label: 'Governance Hub',     start: 22.5, end: 26.5, out: { type: 'dissolve', dur: 0.5 } },
+    { id: 's07', label: 'Full Flow & Title',  start: 26.5, end: 30.0, out: null },
+  ],
+};
+
+const DURATION = FILM.shots[FILM.shots.length - 1].end;
+const SHOTS = {};
+
+function register(id, mod) {
+  SHOTS[id] = mod;
+}
+
+function drawShot(s, t, el) {
+  const secs = Math.max(0, t - s.start);
+  const p = Math.min(1, secs / (s.end - s.start));
+  const mod = SHOTS[s.id];
+  if (mod && typeof mod.draw === 'function') {
+    mod.draw(p, el, secs);
+  }
+}
+
+function seek(t) {
+  t = Math.min(Math.max(t, 0), DURATION - 1e-6);
+  const shots = FILM.shots;
+
+  for (let idx = 0; idx < shots.length; idx++) {
+    const el = document.getElementById(shots[idx].id);
+    if (!el) continue;
+    el.style.visibility = 'hidden';
+    el.style.opacity = '1';
+    el.style.clipPath = 'none';
+    el.style.zIndex = '0';
+  }
+
+  let i = shots.findIndex(function (s) { return t >= s.start && t < s.end; });
+  if (i < 0) i = shots.length - 1;
+
+  const cur = shots[i];
+  const next = shots[i + 1];
+  const curEl = document.getElementById(cur.id);
+  curEl.style.visibility = 'visible';
+  curEl.style.zIndex = '1';
+  drawShot(cur, t, curEl);
+
+  const tr = cur.out;
+  if (next && tr && tr.type !== 'cut' && t >= cur.end - tr.dur) {
+    const k = easeInOutCubic(clamp((t - (cur.end - tr.dur)) / tr.dur));
+    const nextEl = document.getElementById(next.id);
+    nextEl.style.visibility = 'visible';
+    nextEl.style.zIndex = '2';
+    drawShot(next, t, nextEl);
+    if (tr.type === 'wipe') {
+      nextEl.style.clipPath = 'inset(0 ' + ((1 - k) * 100).toFixed(3) + '% 0 0)';
+    } else if (tr.type === 'dissolve') {
+      nextEl.style.opacity = k.toFixed(4);
+    }
+  }
+
+  document.documentElement.dataset.t = t.toFixed(4);
+  if (typeof window.onSeek === 'function') {
+    window.onSeek(t, cur.id);
+  }
+}
+
+window.FILM = FILM;
+window.DURATION = DURATION;
+window.SHOTS = SHOTS;
+window.register = register;
+window.seek = seek;
+
+</script>
+  <script>
+// Deterministic math, easing, RNG, and shared Canvas 2D architectural/anatomical helpers
+
+const clamp = function (x, a, b) {
+  if (a === undefined) a = 0;
+  if (b === undefined) b = 1;
+  return Math.min(b, Math.max(a, x));
+};
+
+const lerp = function (a, b, p) {
+  return a + (b - a) * p;
+};
+
+const span = function (t, a, b) {
+  return clamp((t - a) / (b - a));
+};
+
+const easeOutCubic = function (p) {
+  p = clamp(p);
+  return 1 - Math.pow(1 - p, 3);
+};
+
+const easeInCubic = function (p) {
+  p = clamp(p);
+  return p * p * p;
+};
+
+const easeInOutCubic = function (p) {
+  p = clamp(p);
+  return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+};
+
+const easeOutBack = function (p, s) {
+  if (s === undefined) s = 1.65;
+  p = clamp(p);
+  return 1 + (s + 1) * Math.pow(p - 1, 3) + s * Math.pow(p - 1, 2);
+};
+
+const stepped = function (p, steps) {
+  return Math.floor(clamp(p) * steps) / steps;
+};
+
+function rng(seed) {
+  var s = seed | 0;
+  return function () {
+    s |= 0;
+    s = (s + 0x6D2B79F5) | 0;
+    var r = Math.imul(s ^ (s >>> 15), 1 | s);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const PALETTE = {
+  bgA: '#0B1520',
+  bgB: '#132A2E',
+  surface: '#132232',
+  surfaceDeep: '#0E1A26',
+  cardEdge: 'rgba(207, 227, 245, 0.22)',
+  fg: '#F4F7FA',
+  muted: '#A7BACB',
+  emerald: '#18D68F',
+  amber: '#F3C969',
+  coral: '#F05252',
+  cyan: '#5CD2F7',
+  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  mono: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+};
+
+function getCanvasCtx(el) {
+  var canvas = el.querySelector('canvas.scene');
+  var ctx = canvas.getContext('2d');
+  return { canvas: canvas, ctx: ctx, w: canvas.width, h: canvas.height };
+}
+
+function drawRoundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawBackdrop(ctx, w, h, variant) {
+  // Always opaque base gradient
+  var bg = ctx.createLinearGradient(0, 0, w, h);
+  if (variant === 'barn') {
+    bg.addColorStop(0, '#09121B');
+    bg.addColorStop(0.55, '#0F1F29');
+    bg.addColorStop(1, '#12292B');
+  } else if (variant === 'tech') {
+    bg.addColorStop(0, '#0B1520');
+    bg.addColorStop(0.5, '#0D1C29');
+    bg.addColorStop(1, '#11262D');
+  } else if (variant === 'warm') {
+    bg.addColorStop(0, '#0B141E');
+    bg.addColorStop(0.6, '#12212E');
+    bg.addColorStop(1, '#1B272A');
+  } else {
+    bg.addColorStop(0, PALETTE.bgA);
+    bg.addColorStop(1, PALETTE.bgB);
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle architectural lighting glow
+  var glow = ctx.createRadialGradient(w * 0.52, h * 0.22, 40, w * 0.52, h * 0.22, w * 0.65);
+  glow.addColorStop(0, variant === 'warm' ? 'rgba(243, 201, 105, 0.10)' : 'rgba(24, 214, 143, 0.09)');
+  glow.addColorStop(0.5, 'rgba(92, 210, 247, 0.04)');
+  glow.addColorStop(1, 'rgba(11, 21, 32, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle drafting grid
+  ctx.save();
+  ctx.strokeStyle = 'rgba(207, 227, 245, 0.045)';
+  ctx.lineWidth = 1;
+  var step = 96;
+  ctx.beginPath();
+  for (var x = step; x < w; x += step) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+  }
+  for (var y = step; y < h; y += step) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGlassCard(ctx, x, y, w, h, r, accentColor, fillAlpha) {
+  if (r === undefined) r = 20;
+  if (fillAlpha === undefined) fillAlpha = 0.88;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+  ctx.shadowBlur = 32;
+  ctx.shadowOffsetY = 14;
+  drawRoundRect(ctx, x, y, w, h, r);
+  var grad = ctx.createLinearGradient(x, y, x, y + h);
+  grad.addColorStop(0, 'rgba(23, 40, 58, ' + fillAlpha + ')');
+  grad.addColorStop(1, 'rgba(13, 24, 36, ' + Math.min(0.96, fillAlpha + 0.06) + ')');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  drawRoundRect(ctx, x, y, w, h, r);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = accentColor ? accentColor : PALETTE.cardEdge;
+  ctx.stroke();
+  ctx.restore();
+
+  // Crisp subtle top specular edge
+  ctx.save();
+  ctx.strokeStyle = 'rgba(244, 247, 250, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y + 1.5);
+  ctx.lineTo(x + w - r, y + 1.5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPillBadge(ctx, x, y, text, color, bgColor, alignRight) {
+  ctx.save();
+  ctx.font = '700 17px ' + PALETTE.mono;
+  var tw = ctx.measureText(text).width;
+  var pw = tw + 30;
+  var ph = 34;
+  var bx = alignRight ? x - pw : x;
+  drawRoundRect(ctx, bx, y, pw, ph, ph / 2);
+  ctx.fillStyle = bgColor || 'rgba(11, 21, 32, 0.88)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(text, bx + 15, y + ph / 2 + 1);
+  ctx.restore();
+  return pw;
+}
+
+function drawMistMotes(ctx, seed, tSec, x0, y0, w, h, count, color, maxAlpha) {
+  var r = rng(seed);
+  if (maxAlpha === undefined) maxAlpha = 0.22;
+  ctx.save();
+  for (var i = 0; i < count; i++) {
+    var baseX = r();
+    var baseY = r();
+    var radius = 1.5 + r() * 4.0;
+    var speedX = 14 + r() * 28;
+    var speedY = -6 + r() * 14;
+    var alpha = (0.25 + r() * 0.75) * maxAlpha;
+    var px = x0 + ((baseX * w + tSec * speedX) % w + w) % w;
+    var py = y0 + ((baseY * h + tSec * speedY + Math.sin(tSec * 1.4 + i) * 8) % h + h) % h;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color || '#DCEEF7';
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCameraUnit(ctx, x, y, angleDeg, statusColor, showCone, coneLen, scanPulse) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((angleDeg * Math.PI) / 180);
+
+  if (showCone) {
+    var len = coneLen || 340;
+    var spread = len * 0.36;
+    var cGrad = ctx.createLinearGradient(26, 0, len, 0);
+    var rgb = statusColor === PALETTE.amber ? '243,201,105' :
+              statusColor === PALETTE.coral ? '240,82,82' :
+              statusColor === PALETTE.cyan  ? '92,210,247' : '24,214,143';
+    var baseA = 0.20 + (scanPulse ? 0.08 * Math.sin(scanPulse) : 0);
+    cGrad.addColorStop(0, 'rgba(' + rgb + ',' + (baseA + 0.12).toFixed(3) + ')');
+    cGrad.addColorStop(0.55, 'rgba(' + rgb + ',' + (baseA * 0.55).toFixed(3) + ')');
+    cGrad.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = cGrad;
+    ctx.beginPath();
+    ctx.moveTo(24, -8);
+    ctx.lineTo(len, -spread);
+    ctx.lineTo(len, spread);
+    ctx.lineTo(24, 8);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(' + rgb + ',0.32)';
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath();
+    ctx.moveTo(24, -8);
+    ctx.lineTo(len, -spread);
+    ctx.moveTo(24, 8);
+    ctx.lineTo(len, spread);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Bracket mount
+  ctx.fillStyle = '#33485C';
+  drawRoundRect(ctx, -34, -22, 16, 44, 4);
+  ctx.fill();
+
+  // Housing body
+  var bodyGrad = ctx.createLinearGradient(-22, -16, -22, 16);
+  bodyGrad.addColorStop(0, '#CFDCE8');
+  bodyGrad.addColorStop(0.5, '#8A9FB2');
+  bodyGrad.addColorStop(1, '#4E6375');
+  ctx.fillStyle = bodyGrad;
+  drawRoundRect(ctx, -22, -15, 48, 30, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#1E2E3D';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Top visor hood
+  ctx.fillStyle = '#2B3E50';
+  drawRoundRect(ctx, -18, -19, 50, 7, 3);
+  ctx.fill();
+
+  // Lens ring
+  ctx.fillStyle = '#0D1924';
+  drawRoundRect(ctx, 20, -10, 10, 20, 3);
+  ctx.fill();
+  ctx.fillStyle = statusColor || PALETTE.emerald;
+  ctx.beginPath();
+  ctx.arc(27, 0, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Status LED on side
+  ctx.fillStyle = statusColor || PALETTE.emerald;
+  ctx.beginPath();
+  ctx.arc(4, -7, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+// Grounded, anatomically proportional dairy cow (facing RIGHT by default)
+function drawRealisticCow(ctx, opts) {
+  var x = opts.x || 0;
+  var y = opts.y || 0; // ground baseline (hooves touch y)
+  var scale = opts.scale || 1;
+  var breed = opts.breed || 'holstein';
+  var phase = opts.walkPhase || 0;
+  var flip = opts.flip ? -1 : 1;
+  var hasNodules = Boolean(opts.hasNodules);
+  var earTag = opts.earTag || '';
+  var scanX = opts.scanX; // optional local X scan glow on cow
+  var alpha = opts.alpha !== undefined ? opts.alpha : 1;
+  var headBob = Math.sin(phase * 2) * 3.5;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.scale(scale * flip, scale);
+
+  // Soft ground contact shadow
+  var shadowGrad = ctx.createRadialGradient(5, 2, 18, 5, 2, 165);
+  shadowGrad.addColorStop(0, 'rgba(3, 8, 12, 0.62)');
+  shadowGrad.addColorStop(0.65, 'rgba(3, 8, 12, 0.28)');
+  shadowGrad.addColorStop(1, 'rgba(3, 8, 12, 0)');
+  ctx.fillStyle = shadowGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 165, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  var isHolstein = breed === 'holstein';
+  var coatTop = isHolstein ? '#F0F3F6' : '#B86A3B';
+  var coatMid = isHolstein ? '#DFE5EA' : '#964E27';
+  var coatBot = isHolstein ? '#B8C3CD' : '#6A3317';
+  var legBack = isHolstein ? '#97A5B3' : '#5E2D15';
+  var legFront = isHolstein ? '#CFD7DF' : '#8A4824';
+  var hoofColor = '#1E2226';
+
+  function drawLeg(hipX, hipY, strideAngle, isFront, isBackLayer) {
+    var upperLen = 58;
+    var lowerLen = 56;
+    var a1 = strideAngle * 0.28;
+    var a2 = isFront ? -Math.max(0, -strideAngle) * 0.35 + a1 * 0.3 : Math.max(0, strideAngle) * 0.28 + a1 * 0.3;
+    var kneeX = hipX + Math.sin(a1) * upperLen;
+    var kneeY = hipY + Math.cos(a1) * upperLen;
+    var footX = kneeX + Math.sin(a2) * lowerLen;
+    var footY = Math.min(0, kneeY + Math.cos(a2) * lowerLen);
+
+    ctx.save();
+    ctx.strokeStyle = isBackLayer ? legBack : legFront;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Upper thigh/shoulder
+    ctx.lineWidth = isFront ? 22 : 26;
+    ctx.beginPath();
+    ctx.moveTo(hipX, hipY);
+    ctx.lineTo(kneeX, kneeY);
+    ctx.stroke();
+
+    // Lower cannon bone
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(kneeX, kneeY);
+    ctx.lineTo(footX, footY - 8);
+    ctx.stroke();
+
+    // Dark hoof
+    ctx.fillStyle = hoofColor;
+    ctx.beginPath();
+    ctx.moveTo(footX - 9, footY - 12);
+    ctx.lineTo(footX + 9, footY - 12);
+    ctx.lineTo(footX + 12, footY + 1);
+    ctx.lineTo(footX - 8, footY + 1);
+    ctx.closePath();
+    ctx.fill();
+
+    // Optional knee/fetlock dark Holstein spot on front legs
+    if (isHolstein && !isBackLayer) {
+      ctx.fillStyle = 'rgba(28, 36, 46, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(kneeX, kneeY, 9, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Far legs first
+  drawLeg(-92, -104, Math.sin(phase + Math.PI), false, true);
+  drawLeg(68, -102, Math.sin(phase), true, true);
+
+  // Tail behind hindquarters
+  ctx.save();
+  var tailSwing = Math.sin(phase * 1.4) * 14;
+  ctx.strokeStyle = isHolstein ? '#D5DCE2' : '#5B2B14';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-124, -182);
+  ctx.quadraticCurveTo(-150 + tailSwing * 0.4, -142, -142 + tailSwing, -84);
+  ctx.stroke();
+  ctx.fillStyle = isHolstein ? '#222A33' : '#33190B';
+  ctx.beginPath();
+  ctx.ellipse(-142 + tailSwing, -72, 10, 20, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Udder (visible beneath hind belly)
+  ctx.save();
+  var udGrad = ctx.createRadialGradient(-44, -92, 6, -44, -92, 34);
+  udGrad.addColorStop(0, '#E8BCC0');
+  udGrad.addColorStop(1, '#B88488');
+  ctx.fillStyle = udGrad;
+  ctx.beginPath();
+  ctx.ellipse(-44, -98, 32, 22, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  // Teats
+  ctx.strokeStyle = '#C99599';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-56, -82); ctx.lineTo(-56, -70);
+  ctx.moveTo(-36, -80); ctx.lineTo(-36, -69);
+  ctx.stroke();
+  ctx.restore();
+
+  // Main body path (reused for Holstein patch clipping)
+  function traceBody() {
+    ctx.beginPath();
+    ctx.moveTo(-126, -158);
+    // Rump to back
+    ctx.bezierCurveTo(-132, -206, -98, -216, -42, -208);
+    if (isHolstein) {
+      ctx.bezierCurveTo(10, -204, 48, -210, 82, -212);
+    } else {
+      // Sahiwal zebu wither hump
+      ctx.bezierCurveTo(6, -204, 42, -208, 62, -234);
+      ctx.bezierCurveTo(78, -252, 98, -242, 106, -214);
+    }
+    // Neck top to poll
+    ctx.bezierCurveTo(118, -212, 134, -206, 154, -202);
+    // Under neck / brisket dewlap
+    ctx.bezierCurveTo(148, -162, 132, -138, 104, -108);
+    // Chest & belly back to flank
+    ctx.bezierCurveTo(76, -88, 8, -86, -54, -96);
+    ctx.bezierCurveTo(-98, -102, -124, -124, -126, -158);
+    ctx.closePath();
+  }
+
+  ctx.save();
+  traceBody();
+  var bGrad = ctx.createLinearGradient(0, -242, 0, -86);
+  bGrad.addColorStop(0, coatTop);
+  bGrad.addColorStop(0.55, coatMid);
+  bGrad.addColorStop(1, coatBot);
+  ctx.fillStyle = bGrad;
+  ctx.fill();
+
+  // Clip interior details to body
+  ctx.clip();
+
+  if (isHolstein) {
+    ctx.fillStyle = '#1B242D';
+    // Organic dairy Holstein patches
+    ctx.beginPath();
+    ctx.ellipse(-68, -172, 46, 36, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(38, -164, 52, 42, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(110, -180, 28, 38, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-122, -142, 22, 34, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Warm dorsal light & darker flank/dewlap shading for Sahiwal
+    var sahBack = ctx.createLinearGradient(0, -245, 0, -160);
+    sahBack.addColorStop(0, 'rgba(243, 198, 148, 0.32)');
+    sahBack.addColorStop(1, 'rgba(243, 198, 148, 0)');
+    ctx.fillStyle = sahBack;
+    ctx.fillRect(-140, -260, 310, 120);
+
+    var sahDark = ctx.createRadialGradient(85, -135, 10, 85, -135, 75);
+    sahDark.addColorStop(0, 'rgba(58, 22, 8, 0.42)');
+    sahDark.addColorStop(1, 'rgba(58, 22, 8, 0)');
+    ctx.fillStyle = sahDark;
+    ctx.fillRect(-10, -210, 180, 130);
+  }
+
+  // Subtle rim highlight along top back
+  ctx.strokeStyle = 'rgba(255, 250, 240, 0.28)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-110, -206);
+  ctx.quadraticCurveTo(0, -212, 95, -212);
+  ctx.stroke();
+
+  // Optional LSD dermal nodules on flank / shoulder
+  if (hasNodules) {
+    var noduleCoords = [
+      [-12, -168, 7.5], [8, -158, 6.5], [-4, -144, 8.0],
+      [22, -172, 6.0], [-28, -154, 6.2], [44, -156, 5.8],
+      [-18, -182, 5.5], [14, -134, 5.2], [62, -176, 5.4],
+    ];
+    for (var ni = 0; ni < noduleCoords.length; ni++) {
+      var nc = noduleCoords[ni];
+      ctx.fillStyle = isHolstein ? '#8C433B' : '#5B2214';
+      ctx.beginPath();
+      ctx.ellipse(nc[0], nc[1], nc[2], nc[2] * 0.85, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(240, 120, 100, 0.65)';
+      ctx.beginPath();
+      ctx.ellipse(nc[0] - 1.5, nc[1] - 1.5, nc[2] * 0.42, nc[2] * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Optional sweeping scan glow across the cow silhouette
+  if (scanX !== undefined && scanX !== null) {
+    var sg = ctx.createLinearGradient(scanX - 38, 0, scanX + 38, 0);
+    sg.addColorStop(0, 'rgba(24, 214, 143, 0)');
+    sg.addColorStop(0.5, 'rgba(24, 214, 143, 0.55)');
+    sg.addColorStop(1, 'rgba(24, 214, 143, 0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(scanX - 42, -260, 84, 260);
+  }
+  ctx.restore();
+
+  // Subtle body contour stroke for clean readability on dark backgrounds
+  traceBody();
+  ctx.strokeStyle = isHolstein ? 'rgba(230, 240, 248, 0.32)' : 'rgba(243, 201, 155, 0.25)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Near legs (on top of belly edge)
+  drawLeg(-84, -104, Math.sin(phase), false, false);
+  drawLeg(78, -102, Math.sin(phase + Math.PI), true, false);
+
+  // Head assembly
+  ctx.save();
+  ctx.translate(154, -196 + headBob);
+  ctx.rotate(0.18);
+
+  // Small horn
+  ctx.strokeStyle = '#D9D0C1';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(2, -18);
+  ctx.quadraticCurveTo(10, -34, 2, -40);
+  ctx.stroke();
+
+  // Head shape
+  var hGrad = ctx.createLinearGradient(-10, -24, 48, 28);
+  if (isHolstein) {
+    hGrad.addColorStop(0, '#222C36');
+    hGrad.addColorStop(0.58, '#1D2731');
+    hGrad.addColorStop(1, '#D9E0E6');
+  } else {
+    hGrad.addColorStop(0, '#9E5329');
+    hGrad.addColorStop(1, '#783B1A');
+  }
+  ctx.fillStyle = hGrad;
+  ctx.beginPath();
+  ctx.moveTo(-16, -20);
+  ctx.quadraticCurveTo(14, -28, 36, -6);
+  ctx.lineTo(54, 16);
+  ctx.quadraticCurveTo(56, 34, 38, 36);
+  ctx.lineTo(6, 26);
+  ctx.quadraticCurveTo(-18, 12, -16, -20);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Muzzle
+  ctx.fillStyle = isHolstein ? '#D8AEB2' : '#4E291D';
+  ctx.beginPath();
+  ctx.ellipse(45, 24, 13, 12, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1B181A';
+  ctx.beginPath();
+  ctx.ellipse(49, 22, 3.2, 2.2, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eye
+  ctx.fillStyle = '#0D1318';
+  ctx.beginPath();
+  ctx.arc(14, -4, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#F4F7FA';
+  ctx.beginPath();
+  ctx.arc(15.5, -5.5, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ear
+  ctx.fillStyle = isHolstein ? '#222C36' : '#803F1D';
+  ctx.beginPath();
+  ctx.ellipse(-6, -12, 16, 7.5, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Yellow RFID ear tag
+  ctx.fillStyle = PALETTE.amber;
+  drawRoundRect(ctx, -18, -2, 16, 13, 3);
+  ctx.fill();
+  ctx.strokeStyle = '#6A4E10';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Optional crisp floating ear tag ID label above cow
+  if (earTag) {
+    ctx.save();
+    ctx.scale(flip, 1); // keep text un-flipped
+    ctx.font = '700 18px ' + PALETTE.mono;
+    var tw = ctx.measureText(earTag).width;
+    var bx = -tw / 2 - 14;
+    var by = -282;
+    drawRoundRect(ctx, bx, by, tw + 28, 32, 16);
+    ctx.fillStyle = 'rgba(11, 21, 32, 0.90)';
+    ctx.fill();
+    ctx.strokeStyle = hasNodules ? PALETTE.amber : PALETTE.emerald;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = hasNodules ? PALETTE.amber : PALETTE.emerald;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(earTag, 0, by + 17);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+// Grounded dairy farm handler guiding cows along the walk-through lane
+function drawFarmer(ctx, x, y, scale, walkPhase) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Contact shadow
+  ctx.fillStyle = 'rgba(3, 8, 12, 0.5)';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 42, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  var stride = Math.sin(walkPhase) * 18;
+  var armSwing = Math.sin(walkPhase + 0.5) * 8;
+
+  // Legs + boots
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 22;
+  ctx.strokeStyle = '#243445';
+  ctx.beginPath();
+  ctx.moveTo(-6, -112); ctx.lineTo(-10 - stride * 0.6, -16);
+  ctx.stroke();
+  ctx.strokeStyle = '#2E4357';
+  ctx.beginPath();
+  ctx.moveTo(6, -112); ctx.lineTo(12 + stride * 0.6, -16);
+  ctx.stroke();
+
+  // Boots
+  ctx.fillStyle = '#181E24';
+  drawRoundRect(ctx, -20 - stride * 0.6, -16, 30, 16, 6);
+  ctx.fill();
+  drawRoundRect(ctx, 2 + stride * 0.6, -16, 30, 16, 6);
+  ctx.fill();
+
+  // Torso tunic & farm safety vest
+  var torsoGrad = ctx.createLinearGradient(-28, -210, 28, -104);
+  torsoGrad.addColorStop(0, '#3D6E7D');
+  torsoGrad.addColorStop(1, '#264854');
+  ctx.fillStyle = torsoGrad;
+  drawRoundRect(ctx, -28, -208, 56, 108, 18);
+  ctx.fill();
+
+  // Subtle high-vis shoulder/chest stripe
+  ctx.fillStyle = 'rgba(243, 201, 105, 0.78)';
+  ctx.fillRect(-26, -162, 52, 8);
+  ctx.fillStyle = 'rgba(243, 201, 105, 0.48)';
+  ctx.fillRect(-26, -144, 52, 5);
+
+  // Guiding arm + gentle herding stick
+  ctx.strokeStyle = '#335E6C';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(14, -190);
+  ctx.lineTo(44, -158 + armSwing * 0.4);
+  ctx.lineTo(68, -168 + armSwing * 0.3);
+  ctx.stroke();
+
+  // Hand
+  ctx.fillStyle = '#B88462';
+  ctx.beginPath();
+  ctx.arc(70, -168 + armSwing * 0.3, 7, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Guiding staff pointing calmly ahead
+  ctx.strokeStyle = '#B89566';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.moveTo(58, -152 + armSwing * 0.3);
+  ctx.lineTo(148, -186 + armSwing * 0.2);
+  ctx.stroke();
+
+  // Head + cap
+  ctx.fillStyle = '#B88462';
+  ctx.beginPath();
+  ctx.arc(2, -234, 21, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#1E3A34';
+  ctx.beginPath();
+  ctx.arc(0, -240, 22, Math.PI, Math.PI * 2);
+  ctx.fill();
+  // Cap brim facing right
+  ctx.beginPath();
+  ctx.moveTo(12, -240);
+  ctx.lineTo(36, -236);
+  ctx.lineTo(34, -231);
+  ctx.lineTo(6, -233);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCopyEntrance(el, localT, startFrac, endFrac, slidePx) {
+  var copy = el.querySelector('.copy-overlay');
+  if (!copy) return;
+  if (startFrac === undefined) startFrac = 0.0;
+  if (endFrac === undefined) endFrac = 0.2;
+  if (slidePx === undefined) slidePx = 22;
+  var k = easeOutCubic(span(localT, startFrac, endFrac));
+  copy.style.opacity = lerp(0.92, 1.0, k).toFixed(4);
+  copy.style.transform = 'translateY(' + lerp(slidePx, 0, k).toFixed(2) + 'px)';
+}
+
+function drawCopyEntranceFromZero(el, localT, startFrac, endFrac, slidePx) {
+  var copy = el.querySelector('.copy-overlay');
+  if (!copy) return;
+  var k = easeOutCubic(span(localT, startFrac, endFrac));
+  copy.style.opacity = k.toFixed(4);
+  copy.style.transform = 'translateY(' + lerp(slidePx || 24, 0, k).toFixed(2) + 'px)';
+}
+
+</script>
+  <script>
+// Shot 1 (0.0-4.5s): Walk-Through Scanning Lane
+// Perspective dairy shed corridor, farmer guiding Holstein + Sahiwal cows past fixed multi-angle cameras + GPS scrubbing
+register('s01', {
+  draw: function (p, el, secs) {
+    var g = getCanvasCtx(el);
+    var ctx = g.ctx, w = g.w, h = g.h;
+
+    drawBackdrop(ctx, w, h, 'barn');
+
+    // Subtle slow dolly-in around center of scanning archway
+    var zoom = lerp(1.0, 1.045, easeInOutCubic(p));
+    ctx.save();
+    ctx.translate(w * 0.52, h * 0.52);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-w * 0.52, -h * 0.52);
+
+    // Architectural shed roof beams & corrugated awning
+    var roofGrad = ctx.createLinearGradient(0, 0, 0, 220);
+    roofGrad.addColorStop(0, '#091119');
+    roofGrad.addColorStop(1, '#162834');
+    ctx.fillStyle = roofGrad;
+    ctx.fillRect(0, 0, w, 170);
+
+    // Slanted steel truss rafters
+    ctx.strokeStyle = 'rgba(130, 165, 190, 0.22)';
+    ctx.lineWidth = 4;
+    for (var rx = -60; rx <= w + 120; rx += 220) {
+      ctx.beginPath();
+      ctx.moveTo(rx, 0);
+      ctx.lineTo(rx + 60, 170);
+      ctx.stroke();
+    }
+
+    // Warm overhead barn light fixtures + soft light cones
+    var lampXs = [320, 980, 1600];
+    for (var li = 0; li < lampXs.length; li++) {
+      var lx = lampXs[li];
+      var cone = ctx.createLinearGradient(lx, 170, lx, 780);
+      cone.addColorStop(0, 'rgba(243, 201, 105, 0.20)');
+      cone.addColorStop(0.55, 'rgba(243, 201, 105, 0.05)');
+      cone.addColorStop(1, 'rgba(243, 201, 105, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(lx - 70, 170);
+      ctx.lineTo(lx - 310, 780);
+      ctx.lineTo(lx + 310, 780);
+      ctx.lineTo(lx + 70, 170);
+      ctx.closePath();
+      ctx.fill();
+
+      // Lamp housing bar
+      ctx.fillStyle = '#2A3F50';
+      drawRoundRect(ctx, lx - 66, 160, 132, 16, 6);
+      ctx.fill();
+      ctx.fillStyle = '#FDE5A8';
+      drawRoundRect(ctx, lx - 54, 171, 108, 6, 3);
+      ctx.fill();
+    }
+
+    // Back wall siding & shed windows
+    ctx.fillStyle = '#0D1A25';
+    ctx.fillRect(0, 170, w, 460);
+    // Horizontal corrugated shed ribs
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.06)';
+    ctx.lineWidth = 2;
+    for (var wy = 210; wy < 620; wy += 36) {
+      ctx.beginPath();
+      ctx.moveTo(0, wy);
+      ctx.lineTo(w, wy);
+      ctx.stroke();
+    }
+    // High shed ventilation louvers glowing cool twilight teal
+    for (var vx = 120; vx < 1760; vx += 340) {
+      var vGrad = ctx.createLinearGradient(vx, 220, vx, 360);
+      vGrad.addColorStop(0, 'rgba(92, 210, 247, 0.14)');
+      vGrad.addColorStop(1, 'rgba(19, 42, 46, 0.04)');
+      ctx.fillStyle = vGrad;
+      drawRoundRect(ctx, vx, 220, 220, 128, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(167, 186, 203, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      for (var ly = 248; ly < 340; ly += 26) {
+        ctx.beginPath();
+        ctx.moveTo(vx + 8, ly);
+        ctx.lineTo(vx + 212, ly);
+        ctx.stroke();
+      }
+    }
+
+    // Wet concrete shed walkway floor (perspective sheen)
+    var floorY = 630;
+    var floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+    floorGrad.addColorStop(0, '#1B2B38');
+    floorGrad.addColorStop(0.28, '#172531');
+    floorGrad.addColorStop(1, '#0A1219');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY, w, h - floorY);
+
+    // Concrete slab seams
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.07)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY);
+    ctx.lineTo(w, floorY);
+    ctx.moveTo(0, 790);
+    ctx.lineTo(w, 790);
+    ctx.stroke();
+    for (var sx = 180; sx < w; sx += 260) {
+      ctx.beginPath();
+      ctx.moveTo(sx, floorY);
+      ctx.lineTo(sx - 90 + (sx - 960) * 0.14, h);
+      ctx.stroke();
+    }
+
+    // Emerald lane direction arrows painted on concrete floor
+    var laneY = 746;
+    for (var ax = 190; ax < 1750; ax += 260) {
+      var arrowGlow = 0.22 + 0.14 * Math.sin(secs * 3.0 - ax * 0.01);
+      ctx.strokeStyle = 'rgba(24, 214, 143, ' + arrowGlow.toFixed(3) + ')';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax, laneY - 12);
+      ctx.lineTo(ax + 26, laneY);
+      ctx.lineTo(ax, laneY + 12);
+      ctx.stroke();
+    }
+
+    // BACK galvanized steel cattle-race railing (behind cows)
+    var backPostYs = [465, 535, 610];
+    ctx.strokeStyle = '#536A7E';
+    ctx.lineWidth = 10;
+    for (var bx = 90; bx <= 1830; bx += 220) {
+      ctx.beginPath();
+      ctx.moveTo(bx, 420);
+      ctx.lineTo(bx, floorY + 28);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#6A8399';
+    ctx.lineWidth = 7;
+    for (var bi = 0; bi < backPostYs.length; bi++) {
+      ctx.beginPath();
+      ctx.moveTo(0, backPostYs[bi]);
+      ctx.lineTo(w, backPostYs[bi]);
+      ctx.stroke();
+    }
+
+    // Ambient evaporative mist cooling motes drifting across corridor
+    drawMistMotes(ctx, 101, secs, 0, 180, w, 580, 42, '#DCEEF7', 0.20);
+
+    // Back pillar of Smart Scanning Archway (behind cows)
+    var archX = 990;
+    var archW = 290;
+    ctx.fillStyle = '#1E3142';
+    drawRoundRect(ctx, archX + archW - 22, 238, 30, 455, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(24, 214, 143, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Soft glowing floor reflection directly beneath scanning archway
+    var archGlow = ctx.createRadialGradient(archX + archW / 2, 742, 20, archX + archW / 2, 742, 240);
+    archGlow.addColorStop(0, 'rgba(24, 214, 143, 0.28)');
+    archGlow.addColorStop(1, 'rgba(24, 214, 143, 0)');
+    ctx.fillStyle = archGlow;
+    ctx.beginPath();
+    ctx.ellipse(archX + archW / 2, 742, 240, 46, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Walking sequence: Farmer -> Sahiwal Cow #B-204 (inside archway) -> Holstein Cow #B-198 (ahead)
+    var walkDist = lerp(-40, 210, easeInOutCubic(p));
+    var phase = secs * 4.2;
+    var scanSweep = lerp(-150, 150, (secs * 0.55) % 1);
+
+    // Lead Holstein cow exiting archway
+    drawRealisticCow(ctx, {
+      x: 1470 + walkDist * 0.85,
+      y: 744,
+      scale: 1.05,
+      breed: 'holstein',
+      walkPhase: phase + 1.2,
+      hasNodules: false,
+      earTag: 'COW #B-198',
+    });
+
+    // Focus Sahiwal cow #B-204 passing squarely through the Smart Scanning Archway
+    var cow2X = 950 + walkDist * 0.9;
+    var inArch = cow2X > archX - 100 && cow2X < archX + archW + 100;
+    drawRealisticCow(ctx, {
+      x: cow2X,
+      y: 748,
+      scale: 1.12,
+      breed: 'sahiwal',
+      walkPhase: phase,
+      hasNodules: true,
+      earTag: '',
+      scanX: inArch ? scanSweep : null,
+    });
+
+    // Farmer calmly walking behind/guiding the herd
+    drawFarmer(ctx, 410 + walkDist * 0.82, 760, 1.12, phase + 0.6);
+
+    // FRONT galvanized steel railing (partial depth rails, left and right of archway so arch view stays clear)
+    var frontRails = [598, 668];
+    ctx.strokeStyle = 'rgba(130, 158, 182, 0.55)';
+    ctx.lineWidth = 7;
+    for (var fi = 0; fi < frontRails.length; fi++) {
+      ctx.beginPath();
+      ctx.moveTo(0, frontRails[fi]);
+      ctx.lineTo(archX - 120, frontRails[fi]);
+      ctx.moveTo(archX + archW + 110, frontRails[fi]);
+      ctx.lineTo(w, frontRails[fi]);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(98, 124, 148, 0.72)';
+    ctx.lineWidth = 10;
+    var frontPosts = [160, 480, 770, 1430, 1740];
+    for (var fpi = 0; fpi < frontPosts.length; fpi++) {
+      ctx.beginPath();
+      ctx.moveTo(frontPosts[fpi], 566);
+      ctx.lineTo(frontPosts[fpi], 810);
+      ctx.stroke();
+    }
+
+    // FOREGROUND Smart Scanning Archway Frame (overhead gantry + front pillar)
+    var archGrad = ctx.createLinearGradient(archX, 210, archX + archW, 210);
+    archGrad.addColorStop(0, '#1B3042');
+    archGrad.addColorStop(0.5, '#294458');
+    archGrad.addColorStop(1, '#1B3042');
+    ctx.fillStyle = archGrad;
+    drawRoundRect(ctx, archX - 18, 224, archW + 52, 46, 12);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.emerald;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Left front upright gantry column
+    ctx.fillStyle = '#243C4F';
+    drawRoundRect(ctx, archX - 18, 240, 32, 535, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(24, 214, 143, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Top gantry status label
+    ctx.font = '700 18px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SMART SCANNING ARCHWAY', archX + archW / 2 + 8, 247);
+
+    // Sweeping vertical volumetric scan curtain inside archway
+    var curtainX = archX + 40 + ((secs * 120) % (archW - 60));
+    var curtGrad = ctx.createLinearGradient(curtainX - 42, 0, curtainX + 42, 0);
+    curtGrad.addColorStop(0, 'rgba(24, 214, 143, 0)');
+    curtGrad.addColorStop(0.5, 'rgba(24, 214, 143, 0.34)');
+    curtGrad.addColorStop(1, 'rgba(24, 214, 143, 0)');
+    ctx.fillStyle = curtGrad;
+    ctx.fillRect(curtainX - 42, 270, 84, 490);
+    ctx.strokeStyle = 'rgba(24, 214, 143, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(curtainX, 270);
+    ctx.lineTo(curtainX, 760);
+    ctx.stroke();
+
+    // 3 fixed IP67 cameras: Overhead, Side Flank, Low-Angle Udder/Hoof
+    drawCameraUnit(ctx, archX + archW * 0.5 + 8, 286, 90, PALETTE.emerald, true, 410, secs * 5);
+    drawCameraUnit(ctx, archX + 12, 472, 12, PALETTE.emerald, true, 300, secs * 5 + 1.2);
+    drawCameraUnit(ctx, archX + 12, 680, -8, PALETTE.cyan, true, 260, secs * 5 + 2.4);
+
+    // Subtle RFID wave rings at arch pillar
+    for (var ri = 0; ri < 3; ri++) {
+      var rp = ((secs * 0.9 + ri * 0.33) % 1);
+      ctx.strokeStyle = 'rgba(92, 210, 247, ' + ((1 - rp) * 0.65).toFixed(3) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(archX + 14, 385, 16 + rp * 64, -0.75, 0.75);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#0D1C29';
+    drawRoundRect(ctx, archX - 58, 355, 68, 56, 8);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.cyan;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.cyan;
+    ctx.font = '700 14px ' + PALETTE.mono;
+    ctx.textAlign = 'center';
+    ctx.fillText('RFID', archX - 24, 385);
+
+    // Draw floating COW #B-204 tag above archway pillar so nothing occludes it
+    drawPillBadge(ctx, cow2X - 88, 392, 'COW #B-204', PALETTE.amber, 'rgba(11, 21, 32, 0.94)');
+
+    ctx.restore(); // end dolly-in transform
+
+    // Top-right HUD Telemetry Card: EXIF / GPS Metadata Scrubbing
+    var cardX = 1320;
+    var cardY = 58;
+    var cardW = 504;
+    var cardH = 196;
+    drawGlassCard(ctx, cardX, cardY, cardW, cardH, 18, 'rgba(92, 210, 247, 0.42)', 0.92);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 17px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.cyan;
+    ctx.fillText('EDGE CAPTURE · PRIVACY SCRUB', cardX + 26, cardY + 34);
+
+    ctx.font = '600 22px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('RFID TAG: COW #B-204', cardX + 26, cardY + 76);
+
+    // GPS scrub animation: visible first -> strikethrough -> wiped clean
+    var scrubP = easeInOutCubic(span(p, 0.25, 0.62));
+    ctx.font = '500 20px ' + PALETTE.mono;
+    var gpsText = 'GPS: 30.81°N, 73.45°E';
+    ctx.fillStyle = scrubP < 0.7 ? PALETTE.amber : 'rgba(167, 186, 203, 0.45)';
+    ctx.fillText(gpsText, cardX + 26, cardY + 116);
+
+    if (scrubP > 0.02) {
+      var tw = ctx.measureText(gpsText).width;
+      ctx.strokeStyle = PALETTE.coral;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(cardX + 24, cardY + 116);
+      ctx.lineTo(cardX + 24 + tw * scrubP, cardY + 116);
+      ctx.stroke();
+    }
+
+    var badgeText = scrubP >= 0.85 ? 'EXIF / GPS SCRUBBED ✓' : 'STRIPPING LOCATION...';
+    var badgeColor = scrubP >= 0.85 ? PALETTE.emerald : PALETTE.amber;
+    drawPillBadge(ctx, cardX + 26, cardY + 142, badgeText, badgeColor, 'rgba(7, 16, 24, 0.92)');
+
+    // Top-left subtle scene index label
+    drawPillBadge(ctx, 96, 58, '01 / 07 · FARM LANE CAPTURE', PALETTE.emerald, 'rgba(11, 21, 32, 0.88)');
+
+    drawCopyEntrance(el, p, 0.0, 0.18, 18);
+  },
+});
+
+</script>
+  <script>
+// Shot 2 (4.5-9.0s): Two Front-Door Gates (Vision LLM + D1 Quality Filter)
+register('s02', {
+  draw: function (p, el, secs) {
+    var g = getCanvasCtx(el);
+    var ctx = g.ctx, w = g.w, h = g.h;
+
+    drawBackdrop(ctx, w, h, 'tech');
+    drawMistMotes(ctx, 202, secs, 0, 220, w, 780, 26, '#A7BACB', 0.12);
+
+    // Conveyor guide track across lower-middle stage
+    var trackY = 560;
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.14)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(96, trackY);
+    ctx.lineTo(1400, trackY);
+    ctx.stroke();
+
+    // Animated dashed telemetry track
+    ctx.save();
+    ctx.strokeStyle = 'rgba(92, 210, 247, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([16, 18]);
+    ctx.lineDashOffset = -secs * 120;
+    ctx.beginPath();
+    ctx.moveTo(96, trackY);
+    ctx.lineTo(1400, trackY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Helper: draw realistic camera frame card
+    function drawFrameCard(cx, cy, cw, ch, mode, statusText, statusColor, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      drawGlassCard(ctx, cx - cw / 2, cy - ch / 2, cw, ch, 16, statusColor || PALETTE.cardEdge, 0.94);
+
+      // Inner viewport area
+      var vx = cx - cw / 2 + 16;
+      var vy = cy - ch / 2 + 16;
+      var vw = cw - 32;
+      var vh = ch - 78;
+      ctx.save();
+      drawRoundRect(ctx, vx, vy, vw, vh, 10);
+      ctx.fillStyle = mode === 'empty' ? '#162430' : mode === 'blur' ? '#20303B' : '#11262D';
+      ctx.fill();
+      ctx.clip();
+
+      // Subtle shed rail background inside frame
+      ctx.strokeStyle = 'rgba(130, 158, 182, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(vx, vy + vh * 0.45); ctx.lineTo(vx + vw, vy + vh * 0.45);
+      ctx.moveTo(vx, vy + vh * 0.68); ctx.lineTo(vx + vw, vy + vh * 0.68);
+      ctx.stroke();
+
+      if (mode === 'empty') {
+        // Worker walking across empty lane (no cow)
+        drawFarmer(ctx, vx + vw * 0.52, vy + vh - 10, 0.62, secs * 3.5);
+      } else if (mode === 'blur') {
+        // Foggy / mist-blurred cow silhouette
+        ctx.save();
+        ctx.globalAlpha = 0.45;
+        drawRealisticCow(ctx, { x: vx + vw * 0.46 - 8, y: vy + vh - 8, scale: 0.52, breed: 'sahiwal', walkPhase: 1.2 });
+        ctx.restore();
+        drawRealisticCow(ctx, { x: vx + vw * 0.46 + 8, y: vy + vh - 8, scale: 0.52, breed: 'sahiwal', walkPhase: 1.2, alpha: 0.55 });
+        // Mist fog wash
+        var fog = ctx.createLinearGradient(vx, vy, vx, vy + vh);
+        fog.addColorStop(0, 'rgba(210, 228, 240, 0.42)');
+        fog.addColorStop(1, 'rgba(210, 228, 240, 0.16)');
+        ctx.fillStyle = fog;
+        ctx.fillRect(vx, vy, vw, vh);
+      } else {
+        // Sharp clean frame of cow #B-204
+        drawRealisticCow(ctx, {
+          x: vx + vw * 0.48,
+          y: vy + vh - 8,
+          scale: 0.56,
+          breed: 'sahiwal',
+          walkPhase: 0.4,
+          hasNodules: true,
+        });
+        // Bounding detection box
+        ctx.strokeStyle = PALETTE.emerald;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(vx + 22, vy + 26, vw - 44, vh - 38);
+        ctx.fillStyle = PALETTE.emerald;
+        ctx.font = '700 11px ' + PALETTE.mono;
+        ctx.textAlign = 'left';
+        ctx.fillText('COW #B-204 · FLANK + UDDER', vx + 24, vy + 16);
+      }
+      ctx.restore();
+
+      // Frame bottom status label
+      ctx.font = '700 16px ' + PALETTE.mono;
+      ctx.fillStyle = statusColor || PALETTE.muted;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(statusText, cx, cy + ch / 2 - 28);
+      ctx.restore();
+    }
+
+    // Two vertical Checkpoint Portals
+    function drawGatePortal(gx, title, subtitle, color, activeGlow) {
+      var gy = 290;
+      var gh = 540;
+      // Soft vertical glow band
+      var band = ctx.createLinearGradient(gx - 70, 0, gx + 70, 0);
+      var rgb = color === PALETTE.amber ? '243,201,105' :
+                color === PALETTE.emerald ? '24,214,143' : '92,210,247';
+      band.addColorStop(0, 'rgba(' + rgb + ',0)');
+      band.addColorStop(0.5, 'rgba(' + rgb + ',' + (0.12 + activeGlow * 0.14).toFixed(3) + ')');
+      band.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = band;
+      ctx.fillRect(gx - 70, gy + 66, 140, gh - 70);
+
+      // Vertical laser beam
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy + 72);
+      ctx.lineTo(gx, gy + gh);
+      ctx.stroke();
+
+      // Portal header housing
+      drawGlassCard(ctx, gx - 135, gy, 270, 76, 14, color, 0.94);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 19px ' + PALETTE.mono;
+      ctx.fillStyle = color;
+      ctx.fillText(title, gx, gy + 26);
+      ctx.font = '500 16px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.muted;
+      ctx.fillText(subtitle, gx, gy + 54);
+    }
+
+    // Gate 1: Vision LLM (x = 570), Gate 2: D1 Quality (x = 1040)
+    var g1Pulse = p > 0.12 && p < 0.36 ? 1 : 0.2;
+    var g2Pulse = p > 0.38 && p < 0.62 ? 1 : 0.2;
+
+    // Draw Gate Portals BEHIND frame cards so laser beams never cut through card text!
+    drawGatePortal(570, 'GATE 1 · VISION LLM', 'Cow & Body-Part Check', PALETTE.cyan, g1Pulse);
+    drawGatePortal(1040, 'GATE 2 · D1 QUALITY', 'Blur, Mist & Lux Filter', PALETTE.amber, g2Pulse);
+
+    // Frame 1: Empty / Worker -> hits Gate 1 -> drops down-left with red X
+    var f1Move = easeOutCubic(span(p, 0.0, 0.26));
+    var f1Drop = easeInCubic(span(p, 0.24, 0.44));
+    var f1X = lerp(240, 520, f1Move) - f1Drop * 85;
+    var f1Y = 560 + f1Drop * 265;
+    var f1Alpha = lerp(1, 0.90, f1Drop);
+    var f1Label = p >= 0.22 ? '✕  NO COW — IGNORED' : 'FRAME 01 · LANE CAM';
+    var f1Col = p >= 0.22 ? PALETTE.coral : PALETTE.cyan;
+    drawFrameCard(f1X, f1Y, 270, 224, 'empty', f1Label, f1Col, f1Alpha);
+
+    // Frame 2: Mist-fogged blurry cow -> passes Gate 1 -> hits Gate 2 -> drops down with amber flag
+    var f2Move = easeOutCubic(span(p, 0.10, 0.48));
+    var f2Drop = easeInCubic(span(p, 0.48, 0.68));
+    var f2X = lerp(210, 990, f2Move);
+    var f2Y = 560 + f2Drop * 265;
+    var f2Label = p >= 0.46 ? '⚠  D1 BLUR FILTERED' : 'FRAME 02 · MIST HAZE';
+    var f2Col = p >= 0.46 ? PALETTE.amber : PALETTE.muted;
+    drawFrameCard(f2X, f2Y, 270, 224, 'blur', f2Label, f2Col, 1);
+
+    // Frame 3: Clean cow frame -> passes BOTH gates cleanly -> docks in right hero card
+    var f3Move = easeInOutCubic(span(p, 0.34, 0.78));
+    var f3X = lerp(220, 1595, f3Move);
+    var f3Y = 560;
+    var f3Cleared = p >= 0.74;
+    var f3W = lerp(280, 410, easeOutCubic(span(p, 0.65, 0.82)));
+    var f3H = lerp(230, 345, easeOutCubic(span(p, 0.65, 0.82)));
+    drawFrameCard(
+      f3X, f3Y, f3W, f3H, 'clean',
+      f3Cleared ? '✓  CLEARED FOR 4-CNN AI' : 'FRAME 03 · COW #B-204',
+      f3Cleared ? PALETTE.emerald : PALETTE.cyan,
+      1
+    );
+
+    // Right-side verification readout badges below cleared card
+    var badgeIn = easeOutCubic(span(p, 0.72, 0.88));
+    if (badgeIn > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = badgeIn;
+      drawGlassCard(ctx, 1390, 770, 410, 140, 16, 'rgba(24, 214, 143, 0.5)', 0.92);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 18px ' + PALETTE.mono;
+      ctx.fillStyle = PALETTE.emerald;
+      ctx.fillText('✓  COW & PART CONFIRMED', 1422, 812);
+      ctx.fillText('✓  SHARPNESS: HIGH (CLEAR)', 1422, 850);
+      ctx.fillStyle = PALETTE.muted;
+      ctx.font = '500 17px ' + PALETTE.sans;
+      ctx.fillText('Only clean cow frames reach diagnosis.', 1422, 886);
+      ctx.restore();
+    }
+
+    // Subtle rejection lane note bottom-center
+    ctx.textAlign = 'center';
+    ctx.font = '600 16px ' + PALETTE.mono;
+    ctx.fillStyle = 'rgba(167, 186, 203, 0.72)';
+    ctx.fillText('DROPPED FRAMES (ZERO FALSE ALARMS)', 740, 982);
+
+    drawPillBadge(ctx, 1824, 58, '02 / 07 · SAFETY CHECKPOINTS', PALETTE.amber, 'rgba(11, 21, 32, 0.88)', true);
+    drawCopyEntrance(el, p, 0.0, 0.16, 16);
+  },
+});
+
+</script>
+  <script>
+// Shot 3 (9.0-13.5s): Ed25519 Signed 4-CNN Ensemble
+register('s03', {
+  draw: function (p, el, secs) {
+    var g = getCanvasCtx(el);
+    var ctx = g.ctx, w = g.w, h = g.h;
+
+    drawBackdrop(ctx, w, h, 'tech');
+
+    var models = [
+      { name: 'EfficientNetV2-S', role: 'Compound-Scaled CNN', score: 0.924, color: '#18D68F' },
+      { name: 'ConvNeXt-Tiny',    role: 'Highest ROC-AUC',     score: 0.908, color: '#5CD2F7' },
+      { name: 'DenseNet-121',     role: 'Dense Feature Reuse', score: 0.881, color: '#F3C969' },
+      { name: 'ResNet-18',        role: 'Fast Residual Base',  score: 0.856, color: '#C59BFF' },
+    ];
+    var laneYs = [330, 495, 660, 825];
+
+    // Left: Input Frame + Ed25519 Cryptographic Verification Shield
+    var shieldX = 290;
+    var shieldY = 578;
+    var lockSnap = easeOutBack(span(p, 0.05, 0.28), 1.5);
+    var verified = p >= 0.22;
+
+    drawGlassCard(ctx, 96, 330, 388, 496, 20, verified ? 'rgba(24, 214, 143, 0.6)' : 'rgba(92, 210, 247, 0.45)', 0.92);
+
+    // Cleared cow thumbnail inside left card
+    ctx.save();
+    drawRoundRect(ctx, 128, 366, 324, 206, 12);
+    ctx.fillStyle = '#0D1E26';
+    ctx.fill();
+    ctx.clip();
+    drawRealisticCow(ctx, { x: 288, y: 562, scale: 0.66, breed: 'sahiwal', walkPhase: 0.2, hasNodules: true });
+    ctx.strokeStyle = PALETTE.emerald;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(142, 380, 296, 178);
+    ctx.restore();
+
+    // Ed25519 Shield Badge
+    ctx.save();
+    ctx.translate(shieldX, 668);
+    ctx.scale(lerp(0.86, 1.0, lockSnap), lerp(0.86, 1.0, lockSnap));
+    ctx.beginPath();
+    ctx.moveTo(0, -54);
+    ctx.lineTo(50, -34);
+    ctx.lineTo(46, 18);
+    ctx.quadraticCurveTo(38, 48, 0, 62);
+    ctx.quadraticCurveTo(-38, 48, -46, 18);
+    ctx.lineTo(-50, -34);
+    ctx.closePath();
+    ctx.fillStyle = verified ? 'rgba(24, 214, 143, 0.16)' : 'rgba(92, 210, 247, 0.14)';
+    ctx.fill();
+    ctx.strokeStyle = verified ? PALETTE.emerald : PALETTE.cyan;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 34px ' + PALETTE.sans;
+    ctx.fillStyle = verified ? PALETTE.emerald : PALETTE.cyan;
+    ctx.fillText(verified ? '✓' : '⚿', 0, 4);
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.font = '700 20px ' + PALETTE.mono;
+    ctx.fillStyle = verified ? PALETTE.emerald : PALETTE.cyan;
+    ctx.fillText(verified ? 'ED25519 VERIFIED' : 'VERIFYING SIGNATURE...', shieldX, 760);
+    ctx.font = '500 16px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText('CHECKPOINTS: TAMPER-FREE', shieldX, 792);
+
+    // Bus connector lines (Left -> 4 CNN cards -> Right Ensemble card)
+    var cardX = 630;
+    var cardW = 560;
+    var cardH = 122;
+    var outX = 1340;
+    var outY = 330;
+    var outW = 484;
+    var outH = 496;
+
+    for (var i = 0; i < 4; i++) {
+      var m = models[i];
+      var ly = laneYs[i];
+      var delay = i * 0.05;
+      var inP = easeInOutCubic(span(p, 0.18 + delay, 0.48 + delay));
+      var outP = easeInOutCubic(span(p, 0.48 + delay, 0.78 + delay));
+
+      // Split curve left -> model card
+      ctx.strokeStyle = 'rgba(207, 227, 245, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(484, shieldY);
+      ctx.bezierCurveTo(558, shieldY, 558, ly, cardX, ly);
+      ctx.stroke();
+
+      // Travelling light pulse along incoming curve
+      if (inP > 0 && inP < 1) {
+        var bx = Math.pow(1 - inP, 3) * 484 + 3 * Math.pow(1 - inP, 2) * inP * 558 + 3 * (1 - inP) * inP * inP * 558 + Math.pow(inP, 3) * cardX;
+        var by = Math.pow(1 - inP, 3) * shieldY + 3 * Math.pow(1 - inP, 2) * inP * shieldY + 3 * (1 - inP) * inP * inP * ly + Math.pow(inP, 3) * ly;
+        ctx.fillStyle = m.color;
+        ctx.beginPath();
+        ctx.arc(bx, by, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (inP > 0.01) {
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(484, shieldY);
+        ctx.bezierCurveTo(558, shieldY, 558, ly, cardX, ly);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Merge curve model card -> Ensemble Output
+      ctx.strokeStyle = 'rgba(207, 227, 245, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cardX + cardW, ly);
+      ctx.bezierCurveTo(1265, ly, 1265, 578, outX, 578);
+      ctx.stroke();
+
+      if (outP > 0 && outP < 1) {
+        var ox = Math.pow(1 - outP, 3) * (cardX + cardW) + 3 * Math.pow(1 - outP, 2) * outP * 1265 + 3 * (1 - outP) * outP * outP * 1265 + Math.pow(outP, 3) * outX;
+        var oy = Math.pow(1 - outP, 3) * ly + 3 * Math.pow(1 - outP, 2) * outP * ly + 3 * (1 - outP) * outP * outP * 578 + Math.pow(outP, 3) * 578;
+        ctx.fillStyle = m.color;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (outP > 0.4) {
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.moveTo(cardX + cardW, ly);
+        ctx.bezierCurveTo(1265, ly, 1265, 578, outX, 578);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Model Card
+      var active = inP >= 0.9;
+      drawGlassCard(ctx, cardX, ly - cardH / 2, cardW, cardH, 16, active ? m.color : PALETTE.cardEdge, 0.92);
+
+      // Left color stripe
+      ctx.fillStyle = m.color;
+      drawRoundRect(ctx, cardX + 18, ly - 38, 7, 76, 4);
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 26px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.fg;
+      ctx.fillText(m.name, cardX + 42, ly - 18);
+      ctx.font = '500 18px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.muted;
+      ctx.fillText(m.role, cardX + 42, ly + 18);
+
+      // Mini vote meter bar on right of card
+      var fillP = easeOutCubic(span(p, 0.36 + delay, 0.72 + delay));
+      var barX = cardX + 340;
+      var barW = 190;
+      drawRoundRect(ctx, barX, ly + 8, barW, 14, 7);
+      ctx.fillStyle = 'rgba(207, 227, 245, 0.14)';
+      ctx.fill();
+      drawRoundRect(ctx, barX, ly + 8, Math.max(12, barW * m.score * fillP), 14, 7);
+      ctx.fillStyle = m.color;
+      ctx.fill();
+
+      ctx.textAlign = 'right';
+      ctx.font = '700 20px ' + PALETTE.mono;
+      ctx.fillStyle = active ? m.color : PALETTE.muted;
+      ctx.fillText((fillP * m.score * 100).toFixed(1) + '%', barX + barW, ly - 14);
+    }
+
+    // Right: Combined Ensemble Vote Output Card
+    var voteP = easeOutCubic(span(p, 0.56, 0.88));
+    drawGlassCard(ctx, outX, outY, outW, outH, 20, voteP > 0.7 ? PALETTE.amber : PALETTE.cardEdge, 0.94);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 17px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.cyan;
+    ctx.fillText('WEIGHTED ENSEMBLE VOTE', outX + 32, outY + 46);
+
+    ctx.font = '700 36px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('Lumpy Skin', outX + 32, outY + 102);
+    ctx.fillStyle = PALETTE.amber;
+    ctx.font = '700 20px ' + PALETTE.mono;
+    ctx.fillText('4 / 4 MODELS AGREE  ·  RAW SCORE', outX + 32, outY + 144);
+
+    var classes = [
+      { label: 'Lumpy Skin (LSD)', val: 0.94, color: PALETTE.amber },
+      { label: 'Foot & Mouth',     val: 0.03, color: PALETTE.cyan },
+      { label: 'Mastitis',         val: 0.02, color: '#C59BFF' },
+      { label: 'Healthy',          val: 0.01, color: PALETTE.emerald },
+    ];
+    for (var ci = 0; ci < classes.length; ci++) {
+      var c = classes[ci];
+      var cy = outY + 210 + ci * 64;
+      ctx.font = '600 19px ' + PALETTE.sans;
+      ctx.fillStyle = ci === 0 ? PALETTE.fg : PALETTE.muted;
+      ctx.textAlign = 'left';
+      ctx.fillText(c.label, outX + 32, cy);
+      ctx.font = '700 19px ' + PALETTE.mono;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = ci === 0 ? c.color : PALETTE.muted;
+      ctx.fillText((c.val * voteP * 100).toFixed(1) + '%', outX + outW - 32, cy);
+
+      drawRoundRect(ctx, outX + 32, cy + 16, outW - 64, 16, 8);
+      ctx.fillStyle = 'rgba(207, 227, 245, 0.12)';
+      ctx.fill();
+      var bw = Math.max(8, (outW - 64) * c.val * voteP);
+      drawRoundRect(ctx, outX + 32, cy + 16, bw, 16, 8);
+      ctx.fillStyle = c.color;
+      ctx.fill();
+    }
+
+    drawPillBadge(ctx, 1824, 58, '03 / 07 · ENSEMBLE DIAGNOSIS', PALETTE.cyan, 'rgba(11, 21, 32, 0.88)', true);
+    drawCopyEntrance(el, p, 0.0, 0.16, 16);
+  },
+});
+
+</script>
+  <script>
+// Shot 4 (13.5-18.0s): Honest Confidence (LBFGS Calibration) + Visual Proof (Grad-CAM)
+register('s04', {
+  draw: function (p, el, secs) {
+    var g = getCanvasCtx(el);
+    var ctx = g.ctx, w = g.w, h = g.h;
+
+    drawBackdrop(ctx, w, h, 'tech');
+
+    // LEFT PANEL: LBFGS Temperature Calibration (leaves bottom-left clean for copy overlay!)
+    var lx = 96, ly = 132, lw = 820, lh = 635;
+    drawGlassCard(ctx, lx, ly, lw, lh, 22, 'rgba(243, 201, 105, 0.45)', 0.94);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 18px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.amber;
+    ctx.fillText('LBFGS TEMPERATURE CALIBRATION', lx + 42, ly + 46);
+
+    // Formula pill top-right inside left card
+    drawPillBadge(ctx, lx + lw - 42, ly + 28, 'p = Softmax(z / T)', PALETTE.cyan, 'rgba(7, 16, 24, 0.9)', true);
+
+    // Calibration transition: 94.0% -> 71.0% crossing 75% safety threshold
+    var calP = easeInOutCubic(span(p, 0.22, 0.68));
+    var confPct = lerp(94.0, 71.0, calP);
+    var belowGate = confPct < 75.0;
+
+    // Big honest tabular readout
+    ctx.font = '700 132px ' + PALETTE.sans;
+    ctx.fillStyle = belowGate ? PALETTE.amber : PALETTE.coral;
+    ctx.fillText(confPct.toFixed(0) + '%', lx + 42, ly + 178);
+
+    ctx.font = '600 24px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText(belowGate ? 'Calibrated Confidence (Honest)' : 'Raw Softmax (Overconfident)', lx + 350, ly + 154);
+    ctx.font = '500 19px ' + PALETTE.mono;
+    ctx.fillStyle = belowGate ? PALETTE.amber : PALETTE.coral;
+    ctx.fillText(belowGate ? 'BELOW 75% GATE  →  VET REVIEW' : 'UNSCALED LOGITS · HIGH ECE RISK', lx + 350, ly + 196);
+
+    // Horizontal precision confidence meter with 75% dashed safety line
+    var barX = lx + 42;
+    var barY = ly + 310;
+    var barW = lw - 84;
+    var barH = 74;
+
+    drawRoundRect(ctx, barX, barY, barW, barH, 16);
+    ctx.fillStyle = 'rgba(7, 16, 24, 0.85)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Ghost outline showing original raw 94%
+    var rawW = barW * 0.94;
+    ctx.save();
+    drawRoundRect(ctx, barX + 4, barY + 4, rawW - 8, barH - 8, 12);
+    ctx.strokeStyle = 'rgba(240, 82, 82, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.stroke();
+    ctx.restore();
+
+    // Active filled bar
+    var activeW = Math.max(24, barW * (confPct / 100));
+    var fillGrad = ctx.createLinearGradient(barX, 0, barX + activeW, 0);
+    if (belowGate) {
+      fillGrad.addColorStop(0, '#D98E2B');
+      fillGrad.addColorStop(1, PALETTE.amber);
+    } else {
+      fillGrad.addColorStop(0, '#C83B3B');
+      fillGrad.addColorStop(1, PALETTE.coral);
+    }
+    drawRoundRect(ctx, barX + 4, barY + 4, activeW - 8, barH - 8, 12);
+    ctx.fillStyle = fillGrad;
+    ctx.fill();
+
+    // 75% Safety Gate vertical dashed marker
+    var gateX = barX + barW * 0.75;
+    ctx.save();
+    ctx.strokeStyle = PALETTE.fg;
+    ctx.lineWidth = 3.5;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(gateX, barY - 28);
+    ctx.lineTo(gateX, barY + barH + 28);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.font = '700 18px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('75% SAFETY GATE', gateX, barY - 46);
+
+    // Axis ticks
+    ctx.font = '500 16px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.muted;
+    var ticks = [0, 25, 50, 75, 100];
+    for (var ti = 0; ti < ticks.length; ti++) {
+      var tx = barX + barW * (ticks[ti] / 100);
+      ctx.fillText(ticks[ti] + '%', tx, barY + barH + 46);
+    }
+
+    // Mini explainer cards inside left panel
+    var infoY = ly + 470;
+    drawGlassCard(ctx, lx + 42, infoY, 354, 120, 14, 'rgba(240, 82, 82, 0.35)', 0.75);
+    ctx.textAlign = 'left';
+    ctx.font = '700 16px ' + PALETTE.mono;
+    ctx.fillStyle = '#FF8A8A';
+    ctx.fillText('BEFORE CALIBRATION', lx + 64, infoY + 34);
+    ctx.font = '600 22px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('94%  (False Certainty)', lx + 64, infoY + 72);
+    ctx.font = '500 16px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText('Would skip vet check unfairly', lx + 64, infoY + 100);
+
+    drawGlassCard(ctx, lx + 424, infoY, 354, 120, 14, 'rgba(24, 214, 143, 0.45)', 0.75);
+    ctx.font = '700 16px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fillText('AFTER LBFGS SCALING', lx + 446, infoY + 34);
+    ctx.font = '600 22px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('71%  (Safe Escalation)', lx + 446, infoY + 72);
+    ctx.font = '500 16px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText('Lower ECE & NLL on 4/4 CNNs', lx + 446, infoY + 100);
+
+    // RIGHT PANEL: Grad-CAM Visual Proof (close-up cow flank inside scanning lane)
+    var rx = 964, ry = 132, rw = 860, rh = 820;
+    drawGlassCard(ctx, rx, ry, rw, rh, 22, 'rgba(24, 214, 143, 0.5)', 0.94);
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 18px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fillText('GRAD-CAM EXPLAINABILITY HEATMAP', rx + 40, ry + 46);
+    drawPillBadge(ctx, rx + rw - 40, ry + 28, 'NO BACKGROUND SHORTCUT', PALETTE.emerald, 'rgba(7, 16, 24, 0.9)', true);
+
+    // Viewport showing close-up shaded cow flank + barn rail background
+    var vx = rx + 40, vy = ry + 92, vw = rw - 80, vh = 560;
+    ctx.save();
+    drawRoundRect(ctx, vx, vy, vw, vh, 16);
+    var vBg = ctx.createLinearGradient(vx, vy, vx, vy + vh);
+    vBg.addColorStop(0, '#0D1A26');
+    vBg.addColorStop(1, '#12222E');
+    ctx.fillStyle = vBg;
+    ctx.fill();
+    ctx.clip();
+
+    // Barn rails visibly in background (should stay COOL/BLUE in Grad-CAM)
+    ctx.strokeStyle = 'rgba(130, 158, 182, 0.35)';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(vx, vy + 108); ctx.lineTo(vx + vw, vy + 108);
+    ctx.moveTo(vx, vy + 210); ctx.lineTo(vx + vw, vy + 210);
+    ctx.moveTo(vx, vy + 468); ctx.lineTo(vx + vw, vy + 468);
+    ctx.stroke();
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(vx + 130, vy); ctx.lineTo(vx + 130, vy + vh);
+    ctx.moveTo(vx + 680, vy); ctx.lineTo(vx + 680, vy + vh);
+    ctx.stroke();
+
+    // Close-up Sahiwal cow flank silhouette filling viewport
+    drawRealisticCow(ctx, {
+      x: vx + vw * 0.48,
+      y: vy + vh + 115,
+      scale: 2.38,
+      breed: 'sahiwal',
+      walkPhase: 0.1,
+      hasNodules: true,
+    });
+
+    // Blooming Grad-CAM thermal overlay squarely on skin nodules (NOT on rails!)
+    var heatP = easeOutCubic(span(p, 0.12, 0.65));
+    var hotspots = [
+      { x: vx + 356, y: vy + 292, r: 108, power: 1.0 },
+      { x: vx + 422, y: vy + 318, r: 92,  power: 0.92 },
+      { x: vx + 392, y: vy + 258, r: 78,  power: 0.78 },
+      { x: vx + 480, y: vy + 298, r: 70,  power: 0.65 },
+    ];
+    ctx.save();
+    ctx.globalAlpha = heatP * 0.78;
+    ctx.globalCompositeOperation = 'screen';
+    for (var hi = 0; hi < hotspots.length; hi++) {
+      var hs = hotspots[hi];
+      var hr = hs.r * lerp(0.55, 1.0, heatP);
+      var hg = ctx.createRadialGradient(hs.x, hs.y, 4, hs.x, hs.y, hr);
+      hg.addColorStop(0, 'rgba(255, 65, 54, ' + hs.power.toFixed(2) + ')');
+      hg.addColorStop(0.32, 'rgba(255, 185, 40, ' + (hs.power * 0.85).toFixed(2) + ')');
+      hg.addColorStop(0.62, 'rgba(24, 214, 143, 0.42)');
+      hg.addColorStop(0.84, 'rgba(40, 120, 220, 0.18)');
+      hg.addColorStop(1, 'rgba(11, 21, 32, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(hs.x, hs.y, hr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle targeting crosshair + leader callouts (crisp by midpoint, zero line-through-pill overlap)
+    var callP = easeOutCubic(span(p, 0.24, 0.48));
+    if (callP > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = callP;
+
+      // Barn rail leader (cool/ignored) -> stops cleanly at left edge of pill
+      ctx.strokeStyle = PALETTE.cyan;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(vx + 130, vy + 108);
+      ctx.lineTo(vx + 206, vy + 63);
+      ctx.lineTo(vx + 235, vy + 63);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.cyan;
+      ctx.beginPath(); ctx.arc(vx + 130, vy + 108, 6, 0, Math.PI * 2); ctx.fill();
+      drawPillBadge(ctx, vx + 235, vy + 46, 'BARN RAIL: 0.04 (IGNORED)', PALETTE.cyan, 'rgba(11, 21, 32, 0.96)');
+
+      // Skin nodules leader (focused) -> stops cleanly at top of pill
+      ctx.strokeStyle = PALETTE.emerald;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(vx + 382, vy + 292);
+      ctx.lineTo(vx + 510, vy + 462);
+      ctx.stroke();
+      ctx.fillStyle = '#FF6A4D';
+      ctx.beginPath(); ctx.arc(vx + 382, vy + 292, 7, 0, Math.PI * 2); ctx.fill();
+      drawPillBadge(ctx, vx + 402, vy + 462, 'SKIN NODULES: 0.91 (FOCUSED)', PALETTE.emerald, 'rgba(11, 21, 32, 0.96)');
+
+      ctx.restore();
+    }
+
+    ctx.restore(); // end viewport clip
+
+    // Color scale legend beneath viewport
+    var legX = vx, legY = ry + 686, legW = 340, legH = 18;
+    var scGrad = ctx.createLinearGradient(legX, 0, legX + legW, 0);
+    scGrad.addColorStop(0, '#1B4B9E');
+    scGrad.addColorStop(0.35, '#18D68F');
+    scGrad.addColorStop(0.7, '#F3C969');
+    scGrad.addColorStop(1, '#F05252');
+    drawRoundRect(ctx, legX, legY, legW, legH, 9);
+    ctx.fillStyle = scGrad;
+    ctx.fill();
+    ctx.font = '600 15px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.textAlign = 'left';
+    ctx.fillText('LOW ATTENTION (0.0)', legX, legY + 34);
+    ctx.textAlign = 'right';
+    ctx.fillText('HIGH (1.0)', legX + legW, legY + 34);
+
+    // Final proof badge
+    drawPillBadge(ctx, rx + rw - 40, ry + 688, 'LESION FOCUS CHECKED ✓', PALETTE.emerald, 'rgba(7, 16, 24, 0.92)', true);
+    ctx.textAlign = 'left';
+    ctx.font = '500 19px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('Proves the AI focused on disease signs, not shed walls or bedding.', rx + 40, ry + 772);
+
+    drawPillBadge(ctx, 96, 54, '04 / 07 · HONESTY & VISUAL PROOF', PALETTE.emerald, 'rgba(11, 21, 32, 0.88)');
+    drawCopyEntrance(el, p, 0.0, 0.16, 16);
+  },
+});
+
+</script>
+  <script>
+// Shot 5 (18.0-22.5s): AI Assists. The Vet Decides. (Exit Y-Junction & Cow Diversion Gate)
+register('s05', {
+  draw: function (p, el, secs) {
+    var g = getCanvasCtx(el);
+    var ctx = g.ctx, w = g.w, h = g.h;
+
+    drawBackdrop(ctx, w, h, 'warm');
+
+    // Architectural elevated Y-junction concrete floor paths
+    // Main exit corridor from left archway (y centered around 485)
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Upper straight emerald lane -> Milking Parlor & 4°C Bulk Tank
+    var upperPath = new Path2D();
+    upperPath.moveTo(190, 485);
+    upperPath.lineTo(760, 485);
+    upperPath.bezierCurveTo(960, 485, 1020, 315, 1260, 315);
+    upperPath.lineTo(1820, 315);
+
+    ctx.strokeStyle = '#182A38';
+    ctx.lineWidth = 152;
+    ctx.stroke(upperPath);
+    ctx.strokeStyle = 'rgba(24, 214, 143, 0.22)';
+    ctx.lineWidth = 138;
+    ctx.stroke(upperPath);
+    ctx.strokeStyle = 'rgba(24, 214, 143, 0.65)';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([18, 16]);
+    ctx.lineDashOffset = -secs * 80;
+    ctx.stroke(upperPath);
+    ctx.setLineDash([]);
+
+    // Lower angled amber lane -> Vet Inspection & Isolation Pen
+    var lowerPath = new Path2D();
+    lowerPath.moveTo(740, 485);
+    lowerPath.bezierCurveTo(950, 485, 1030, 735, 1280, 735);
+    lowerPath.lineTo(1820, 735);
+
+    ctx.strokeStyle = '#1A2733';
+    ctx.lineWidth = 152;
+    ctx.stroke(lowerPath);
+    ctx.strokeStyle = 'rgba(243, 201, 105, 0.20)';
+    ctx.lineWidth = 138;
+    ctx.stroke(lowerPath);
+    ctx.strokeStyle = 'rgba(243, 201, 105, 0.72)';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([18, 16]);
+    ctx.lineDashOffset = -secs * 80;
+    ctx.stroke(lowerPath);
+    ctx.setLineDash([]);
+
+    // Steel fencing rails along outer corridor edges
+    ctx.strokeStyle = 'rgba(130, 158, 182, 0.58)';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(96, 405); ctx.lineTo(740, 405);
+    ctx.bezierCurveTo(920, 405, 1010, 238, 1260, 238);
+    ctx.lineTo(1824, 238);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(96, 565); ctx.lineTo(720, 565);
+    ctx.bezierCurveTo(910, 565, 1000, 812, 1280, 812);
+    ctx.lineTo(1824, 812);
+    ctx.stroke();
+
+    // Central Y-island divider concrete curb
+    ctx.fillStyle = '#0F1C27';
+    ctx.beginPath();
+    ctx.moveTo(950, 520);
+    ctx.bezierCurveTo(1060, 470, 1140, 405, 1300, 405);
+    ctx.lineTo(1824, 405);
+    ctx.lineTo(1824, 645);
+    ctx.lineTo(1300, 645);
+    ctx.bezierCurveTo(1140, 645, 1060, 565, 950, 520);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(130, 158, 182, 0.45)';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Scanning Archway Exit portal on far left
+    ctx.fillStyle = '#1E3446';
+    drawRoundRect(ctx, 96, 368, 148, 234, 14);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.emerald;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(170, 485);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 17px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fillText('LANE EXIT GATE', 0, 0);
+    ctx.restore();
+
+    // Destination Zone Badges on right
+    // Milking Parlor & 4°C Bulk Tank (Protected) — moved up slightly to give generous clearance above Cow #B-198 ear tag
+    drawGlassCard(ctx, 1350, 74, 474, 106, 16, 'rgba(24, 214, 143, 0.6)', 0.92);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 22px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fillText('MILKING PARLOR  →  4°C TANK', 1382, 113);
+    ctx.font = '500 18px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('≥75% HEALTHY · MILK PROTECTED ✓', 1382, 149);
+
+    // Vet Inspection & Isolation Pen label
+    drawGlassCard(ctx, 1350, 824, 474, 114, 16, 'rgba(243, 201, 105, 0.65)', 0.92);
+    ctx.font = '700 22px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.amber;
+    ctx.fillText('VET INSPECTION & ISOLATION PEN', 1382, 866);
+    ctx.font = '500 18px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('<75% / LSD · MILK KEPT SEPARATE', 1382, 904);
+
+    // Cow 1: Healthy Holstein (#B-198) walks smoothly straight along UPPER emerald path
+    var c1P = easeInOutCubic(span(p, 0.0, 0.56));
+    var c1X = lerp(310, 1620, c1P);
+    var c1Y = lerp(498, 342, easeInOutCubic(span(c1P, 0.25, 0.72)));
+    drawRealisticCow(ctx, {
+      x: c1X,
+      y: c1Y + 42,
+      scale: 0.62,
+      breed: 'holstein',
+      walkPhase: secs * 4.4,
+      hasNodules: false,
+      earTag: '#B-198 · 91% OK',
+    });
+
+    // Automated Diversion Gate Arm (pivots at x=775, y=408)
+    // Stays open UP (pointing along divider/top) for Cow 1, then swings DOWN to block upper lane & route Cow 2!
+    var gateSwing = easeInOutCubic(span(p, 0.34, 0.52));
+    var armAngle = lerp(0.55, -0.05, gateSwing); // Wait: pivot at bottom-center (775, 560) swinging UP to close upper lane!
+    ctx.save();
+    ctx.translate(770, 560);
+    // When gateSwing=0 (open to parlor): arm rests along lower side (+0.52 rad down-right)
+    // When gateSwing=1 (divert to vet): arm swings across upper path (-0.42 rad up-right)
+    var swingAngle = lerp(0.58, -0.40, gateSwing);
+    ctx.rotate(swingAngle);
+    ctx.fillStyle = gateSwing > 0.4 ? PALETTE.amber : PALETTE.emerald;
+    drawRoundRect(ctx, 0, -10, 210, 20, 10);
+    ctx.fill();
+    // Reflective safety stripes
+    ctx.fillStyle = 'rgba(11, 21, 32, 0.55)';
+    for (var si = 34; si < 185; si += 42) {
+      ctx.fillRect(si, -10, 14, 20);
+    }
+    ctx.restore();
+
+    // Gate pivot hub
+    ctx.fillStyle = '#243A4C';
+    ctx.beginPath(); ctx.arc(770, 560, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = gateSwing > 0.4 ? PALETTE.amber : PALETTE.emerald;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Cow 2: Flagged Sahiwal (#B-204) diverts into LOWER amber Vet Inspection Pen
+    var c2P = easeInOutCubic(span(p, 0.24, 0.90));
+    var c2X = lerp(290, 1480, c2P);
+    var c2Y = lerp(502, 745, easeInOutCubic(span(c2P, 0.30, 0.72)));
+    drawRealisticCow(ctx, {
+      x: c2X,
+      y: c2Y + 46,
+      scale: 0.66,
+      breed: 'sahiwal',
+      walkPhase: secs * 4.0 + 1.0,
+      hasNodules: true,
+      earTag: '#B-204 · 71% LSD',
+    });
+
+    // Gate status pill above Y-junction
+    var gateMsg = gateSwing > 0.4 ? 'GATE: DIVERTING #B-204 → VET PEN' : 'GATE: HEALTHY PASS → PARLOR';
+    var gateCol = gateSwing > 0.4 ? PALETTE.amber : PALETTE.emerald;
+    drawPillBadge(ctx, 640, 290, gateMsg, gateCol, 'rgba(11, 21, 32, 0.92)');
+
+    // Elevated Veterinarian Tablet Alert Card (central-right inside Y-island area, rises cleanly!)
+    var tabIn = easeOutCubic(span(p, 0.40, 0.64));
+    var tx = 1350;
+    var ty = lerp(505, 434, tabIn);
+    ctx.save();
+    ctx.globalAlpha = lerp(0.15, 1.0, tabIn);
+    drawGlassCard(ctx, tx, ty, 474, 198, 18, PALETTE.amber, 0.96);
+
+    // Mini Grad-CAM thumbnail inside tablet
+    ctx.save();
+    drawRoundRect(ctx, tx + 20, ty + 22, 134, 114, 10);
+    ctx.fillStyle = '#0D1A26';
+    ctx.fill();
+    ctx.clip();
+    drawRealisticCow(ctx, { x: tx + 86, y: ty + 148, scale: 0.62, breed: 'sahiwal', walkPhase: 0, hasNodules: true });
+    var mg = ctx.createRadialGradient(tx + 82, ty + 84, 3, tx + 82, ty + 84, 34);
+    mg.addColorStop(0, 'rgba(255, 70, 50, 0.85)');
+    mg.addColorStop(0.5, 'rgba(243, 201, 105, 0.45)');
+    mg.addColorStop(1, 'rgba(11, 21, 32, 0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(tx + 20, ty + 22, 134, 114);
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 15px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.amber;
+    ctx.fillText('VET CONFIRM REQUIRED', tx + 174, ty + 38);
+    ctx.font = '700 22px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('Cow #B-204 · LSD Suspect', tx + 174, ty + 72);
+    ctx.font = '500 16px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText('71% Calibrated (<75% Gate)', tx + 174, ty + 104);
+
+    // Action buttons inside tablet
+    drawRoundRect(ctx, tx + 20, ty + 148, 260, 36, 9);
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.font = '700 15px ' + PALETTE.mono;
+    ctx.fillStyle = '#061510';
+    ctx.fillText('✓ ISOLATE & DIVERT MILK', tx + 150, ty + 167);
+
+    drawRoundRect(ctx, tx + 292, ty + 148, 162, 36, 9);
+    ctx.fillStyle = 'rgba(207, 227, 245, 0.12)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText('OVERRIDE', tx + 373, ty + 167);
+    ctx.restore();
+
+    drawPillBadge(ctx, 96, 54, '05 / 07 · HUMAN-IN-THE-LOOP GATE', PALETTE.amber, 'rgba(11, 21, 32, 0.88)');
+    drawCopyEntrance(el, p, 0.0, 0.16, 16);
+  },
+});
+
+</script>
+  <script>
+// Shot 6 (22.5-26.5s): Real-Time AI Governance Hub (CRIM Score, Risk Register, RACCI & Audit Seal)
+register('s06', {
+  draw: function (p, el, secs) {
+    var g = getCanvasCtx(el);
+    var ctx = g.ctx, w = g.w, h = g.h;
+
+    drawBackdrop(ctx, w, h, 'tech');
+
+    // Outer Omega Governance Hub dashboard panel (sits cleanly beneath top-left copy!)
+    var dashX = 96, dashY = 278, dashW = 1728, dashH = 716;
+    drawGlassCard(ctx, dashX, dashY, dashW, dashH, 24, 'rgba(207, 227, 245, 0.25)', 0.94);
+
+    // Subtle internal header bar
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 18px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fillText('●  OMEGA GOVERNANCE HUB  ·  LIVE TELEMETRY', dashX + 36, dashY + 38);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = '600 16px ' + PALETTE.mono;
+    ctx.fillText('SHED B  ·  OKARA ROTARY PARLOR  ·  A.R.I.S.E. FRAMEWORK', dashX + dashW - 36, dashY + 38);
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(dashX + 24, dashY + 68);
+    ctx.lineTo(dashX + dashW - 24, dashY + 68);
+    ctx.stroke();
+
+    // LEFT WIDGET: CRIM Composite Risk Dial (21 GREEN -> 73 RED)
+    var gx = dashX + 36, gy = dashY + 94, gw = 540, gh = 588;
+    drawGlassCard(ctx, gx, gy, gw, gh, 20, 'rgba(240, 82, 82, 0.4)', 0.84);
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 17px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.cyan;
+    ctx.fillText('CRIM COMPOSITE RISK SCORE', gx + 30, gy + 38);
+
+    var dialP = easeOutCubic(span(p, 0.10, 0.56));
+    var crimVal = Math.round(lerp(21, 73, dialP));
+    var dialCol = crimVal >= 65 ? PALETTE.coral : crimVal >= 40 ? PALETTE.amber : PALETTE.emerald;
+    var posture = crimVal >= 65 ? 'RED · ACTION REQUIRED' : crimVal >= 40 ? 'AMBER · WATCH' : 'GREEN · OPTIMAL';
+
+    var dcx = gx + gw / 2;
+    var dcy = gy + 248;
+    var dr = 152;
+    // Background track arc
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 28;
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.10)';
+    ctx.beginPath();
+    ctx.arc(dcx, dcy, dr, Math.PI, Math.PI * 2);
+    ctx.stroke();
+
+    // Active value arc
+    var endA = Math.PI + Math.PI * (crimVal / 100);
+    ctx.strokeStyle = dialCol;
+    ctx.beginPath();
+    ctx.arc(dcx, dcy, dr, Math.PI, endA);
+    ctx.stroke();
+
+    // Hero CRIM number
+    ctx.textAlign = 'center';
+    ctx.font = '700 94px ' + PALETTE.sans;
+    ctx.fillStyle = PALETTE.fg;
+    ctx.fillText(String(crimVal), dcx, dcy - 22);
+    ctx.font = '700 18px ' + PALETTE.mono;
+    ctx.fillStyle = dialCol;
+    ctx.fillText(posture, dcx, dcy + 36);
+
+    // 5 A.R.I.S.E. Domain Mini Bars inside CRIM widget
+    var domains = [
+      { label: 'Algorithm',      from: 18, to: 78, col: PALETTE.coral },
+      { label: 'Regulatory',     from: 15, to: 68, col: PALETTE.amber },
+      { label: 'Infrastructure', from: 22, to: 44, col: PALETTE.cyan },
+      { label: 'Security',       from: 14, to: 18, col: PALETTE.emerald },
+      { label: 'Ethical',        from: 24, to: 52, col: PALETTE.amber },
+    ];
+    for (var di = 0; di < domains.length; di++) {
+      var dm = domains[di];
+      var val = lerp(dm.from, dm.to, dialP);
+      var by = gy + 356 + di * 42;
+      ctx.textAlign = 'left';
+      ctx.font = '600 17px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.muted;
+      ctx.fillText(dm.label, gx + 30, by);
+      drawRoundRect(ctx, gx + 178, by - 7, 266, 14, 7);
+      ctx.fillStyle = 'rgba(207, 227, 245, 0.12)';
+      ctx.fill();
+      drawRoundRect(ctx, gx + 178, by - 7, Math.max(10, 266 * (val / 100)), 14, 7);
+      ctx.fillStyle = dm.col;
+      ctx.fill();
+      ctx.textAlign = 'right';
+      ctx.font = '700 16px ' + PALETTE.mono;
+      ctx.fillStyle = PALETTE.fg;
+      ctx.fillText(Math.round(val), gx + gw - 30, by);
+    }
+
+    // TOP-RIGHT WIDGET: AI Risk Register (Auto-logged row slides in!)
+    var rx = gx + gw + 32, ry = gy, rw = dashW - gw - 104, rh = 310;
+    drawGlassCard(ctx, rx, ry, rw, rh, 20, 'rgba(207, 227, 245, 0.24)', 0.84);
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 17px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.amber;
+    ctx.fillText('AI RISK REGISTER · AUTO-REGISTERED INCIDENTS', rx + 30, ry + 38);
+
+    // Table header
+    ctx.font = '700 14px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText('ID', rx + 30, ry + 78);
+    ctx.fillText('RISK EVENT / SCENARIO', rx + 195, ry + 78);
+    ctx.fillText('DOMAIN', rx + 625, ry + 78);
+    ctx.fillText('SCORE', rx + 820, ry + 78);
+    ctx.fillText('SOURCE', rx + 945, ry + 78);
+
+    // Baseline static rows
+    function drawRiskRow(yPos, id, title, domain, score, source, accent, highlight) {
+      drawRoundRect(ctx, rx + 22, yPos, rw - 44, 54, 12);
+      ctx.fillStyle = highlight ? 'rgba(240, 82, 82, 0.16)' : 'rgba(207, 227, 245, 0.05)';
+      ctx.fill();
+      ctx.strokeStyle = highlight ? PALETTE.coral : 'rgba(207, 227, 245, 0.12)';
+      ctx.lineWidth = highlight ? 2 : 1;
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 16px ' + PALETTE.mono;
+      ctx.fillStyle = highlight ? '#FF8A8A' : PALETTE.cyan;
+      ctx.fillText(id, rx + 38, yPos + 27);
+      ctx.font = '600 17px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.fg;
+      ctx.fillText(title, rx + 195, yPos + 27);
+      ctx.font = '500 16px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.muted;
+      ctx.fillText(domain, rx + 625, yPos + 27);
+      ctx.font = '700 16px ' + PALETTE.mono;
+      ctx.fillStyle = accent;
+      ctx.fillText(score, rx + 820, yPos + 27);
+      ctx.fillStyle = highlight ? PALETTE.amber : PALETTE.muted;
+      ctx.fillText(source, rx + 945, yPos + 27);
+    }
+
+    // Animated auto-logged row OMG-RSK-06 snapping to top
+    var newRowP = easeOutBack(span(p, 0.28, 0.56), 1.25);
+    if (newRowP > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = clamp(newRowP * 1.4);
+      var slideX = lerp(48, 0, clamp(newRowP));
+      ctx.translate(slideX, 0);
+      drawRiskRow(ry + 102, 'OMG-RSK-06', 'LSD Outbreak · Cow #B-204 (Shed B)', 'Algorithm / Reg', '73 RED', 'AUTO-CRIM', '#FF8A8A', true);
+      ctx.restore();
+    }
+    var shiftY = lerp(0, 66, clamp(newRowP));
+    drawRiskRow(ry + 102 + shiftY, 'OMG-RSK-03', 'Mist-Fan Steam Lens Blur Drift', 'Infrastructure', '28 GRN', 'BASELINE', PALETTE.emerald, false);
+    drawRiskRow(ry + 168 + shiftY * 0.92, 'OMG-RSK-02', 'EXIF / GPS Farm Location Leak', 'Regulatory', '19 GRN', 'BASELINE', PALETTE.emerald, false);
+
+    // BOTTOM-RIGHT WIDGET: RACCI Accountability & Immutable Audit Trail
+    var bx = rx, by = ry + rh + 28, bw = rw, bh = 250;
+    drawGlassCard(ctx, bx, by, bw, bh, 20, 'rgba(24, 214, 143, 0.45)', 0.84);
+
+    ctx.textAlign = 'left';
+    ctx.font = '700 17px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fillText('RACCI ACCOUNTABILITY MATRIX · INCIDENT #B-204', bx + 30, by + 38);
+
+    var racci = [
+      { role: 'Vet Lead',     badge: 'A', desc: 'Accountable · Sign-off', color: PALETTE.emerald, active: true,  t0: 0.42 },
+      { role: 'FarmOps Lead', badge: 'R', desc: 'Responsible · Pen Move', color: PALETTE.amber,   active: true,  t0: 0.50 },
+      { role: 'ML Engineer',  badge: 'C', desc: 'Consulted · Drift Check', color: PALETTE.cyan,   active: false, t0: 0.58 },
+      { role: 'CISO',         badge: 'C', desc: 'Consulted · Audit Seal', color: PALETTE.cyan,    active: false, t0: 0.64 },
+      { role: 'CAIO',         badge: 'I', desc: 'Informed · Risk Board',  color: PALETTE.muted,   active: false, t0: 0.70 },
+    ];
+    var cardGap = 16;
+    var rcw = (bw - 60 - cardGap * 4) / 5;
+    for (var ri = 0; ri < racci.length; ri++) {
+      var rc = racci[ri];
+      var rcx = bx + 30 + ri * (rcw + cardGap);
+      var rcy = by + 70;
+      var lit = easeOutCubic(span(p, rc.t0, rc.t0 + 0.14));
+      drawGlassCard(ctx, rcx, rcy, rcw, 108, 14, lit > 0.4 && rc.active ? rc.color : PALETTE.cardEdge, 0.90);
+
+      // Role letter pill
+      ctx.save();
+      drawRoundRect(ctx, rcx + 16, rcy + 16, 40, 40, 10);
+      ctx.fillStyle = rc.active ? rc.color : 'rgba(207, 227, 245, 0.14)';
+      ctx.globalAlpha = lerp(0.55, 1, lit);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.font = '700 22px ' + PALETTE.mono;
+      ctx.fillStyle = rc.active ? '#071312' : PALETTE.fg;
+      ctx.fillText(rc.badge, rcx + 36, rcy + 37);
+
+      ctx.textAlign = 'left';
+      ctx.font = '700 17px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.fg;
+      ctx.fillText(rc.role, rcx + 68, rcy + 36);
+      ctx.font = '500 14px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.muted;
+      ctx.fillText(rc.desc, rcx + 16, rcy + 80);
+    }
+
+    // Bottom immutable audit chain seal bar
+    drawRoundRect(ctx, bx + 30, by + 194, bw - 60, 38, 10);
+    ctx.fillStyle = 'rgba(24, 214, 143, 0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(24, 214, 143, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.textAlign = 'left';
+    ctx.font = '700 16px ' + PALETTE.mono;
+    ctx.fillStyle = PALETTE.emerald;
+    ctx.fillText('✓  AUDIT CHAIN SEALED  ·  SHA-256 #9F4A...E21C  ·  TIME-STAMPED FOR STATUTORY REVIEW', bx + 50, by + 214);
+
+    drawPillBadge(ctx, 1824, 58, '06 / 07 · OMEGA GOVERNANCE', PALETTE.coral, 'rgba(11, 21, 32, 0.88)', true);
+    drawCopyEntrance(el, p, 0.0, 0.16, 16);
+  },
+});
+
+</script>
+  <script>
+// Shot 7 (26.5-30.0s): Six-Step Summary Flow + Closing Title Lockup
+// STRICT STILL HOLD from secs >= 1.7 (t = 28.2s -> 30.0s, 1.8 seconds completely frozen)
+register('s07', {
+  draw: function (p, el, secs) {
+    var g = getCanvasCtx(el);
+    var ctx = g.ctx, w = g.w, h = g.h;
+
+    // Clamp time strictly at 1.7s so final 1.8s hold is 100% pixel-identical
+    var tHold = Math.min(secs, 1.7);
+
+    drawBackdrop(ctx, w, h, 'barn');
+
+    // Static soft radial accent behind title lockup (does not move during hold)
+    var centerGlow = ctx.createRadialGradient(w * 0.5, 680, 40, w * 0.5, 680, 680);
+    centerGlow.addColorStop(0, 'rgba(24, 214, 143, 0.10)');
+    centerGlow.addColorStop(0.5, 'rgba(92, 210, 247, 0.04)');
+    centerGlow.addColorStop(1, 'rgba(11, 21, 32, 0)');
+    ctx.fillStyle = centerGlow;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle frozen mist motes (driven strictly by tHold)
+    drawMistMotes(ctx, 707, tHold, 96, 80, 1728, 920, 24, '#DCEEF7', 0.10);
+
+    // Small top label pill centered accurately using measured text width
+    ctx.save();
+    ctx.font = '700 17px ' + PALETTE.mono;
+    var pillTxt = 'END-TO-END SYSTEM ARCHITECTURE';
+    var pillW = ctx.measureText(pillTxt).width + 30;
+    ctx.restore();
+    drawPillBadge(ctx, (w - pillW) / 2, 96, pillTxt, PALETTE.cyan, 'rgba(11, 21, 32, 0.88)');
+
+    // 6-node horizontal pipeline illuminating left-to-right (0.0 -> 1.5s)
+    var steps = [
+      { num: '01', title: 'Walk-Through', sub: 'Scanning Lane',      color: PALETTE.emerald },
+      { num: '02', title: 'LLM & D1',     sub: 'Safety Gates',       color: PALETTE.cyan },
+      { num: '03', title: '4-CNN',        sub: 'Signed Ensemble',    color: '#C59BFF' },
+      { num: '04', title: 'Calibration',  sub: '& Grad-CAM',         color: PALETTE.amber },
+      { num: '05', title: 'Vet Gate',     sub: 'Cow Diversion',      color: PALETTE.emerald },
+      { num: '06', title: 'Governance',   sub: 'CRIM & RACCI',       color: PALETTE.coral },
+    ];
+
+    var startX = 96;
+    var totalW = 1728;
+    var gap = 36;
+    var cardW = (totalW - gap * 5) / 6;
+    var cardH = 178;
+    var cardY = 232;
+
+    for (var i = 0; i < steps.length; i++) {
+      var st = steps[i];
+      var x = startX + i * (cardW + gap);
+      var k = easeOutCubic(span(tHold, i * 0.18, i * 0.18 + 0.42));
+
+      // Connector arrow to next node
+      if (i < steps.length - 1) {
+        var ax1 = x + cardW + 4;
+        var ax2 = x + cardW + gap - 4;
+        var ay = cardY + cardH / 2;
+        ctx.strokeStyle = 'rgba(207, 227, 245, 0.22)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ax1, ay);
+        ctx.lineTo(ax2, ay);
+        ctx.stroke();
+
+        var ck = easeOutCubic(span(tHold, i * 0.18 + 0.20, i * 0.18 + 0.46));
+        if (ck > 0.01) {
+          ctx.strokeStyle = st.color;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(ax1, ay);
+          ctx.lineTo(lerp(ax1, ax2, ck), ay);
+          ctx.stroke();
+
+          if (ck > 0.8) {
+            ctx.fillStyle = st.color;
+            ctx.beginPath();
+            ctx.moveTo(ax2, ay);
+            ctx.lineTo(ax2 - 9, ay - 6);
+            ctx.lineTo(ax2 - 9, ay + 6);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+
+      // Node card
+      ctx.save();
+      ctx.translate(0, lerp(18, 0, k));
+      ctx.globalAlpha = lerp(0.35, 1.0, k);
+      drawGlassCard(ctx, x, cardY, cardW, cardH, 18, k > 0.5 ? st.color : PALETTE.cardEdge, 0.94);
+
+      // Step number badge
+      drawRoundRect(ctx, x + 22, cardY + 22, 48, 30, 8);
+      ctx.fillStyle = 'rgba(207, 227, 245, 0.10)';
+      ctx.fill();
+      ctx.strokeStyle = st.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 15px ' + PALETTE.mono;
+      ctx.fillStyle = st.color;
+      ctx.fillText(st.num, x + 46, cardY + 38);
+
+      // Title + subtitle
+      ctx.textAlign = 'left';
+      ctx.font = '700 25px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.fg;
+      ctx.fillText(st.title, x + 22, cardY + 100);
+      ctx.font = '500 19px ' + PALETTE.sans;
+      ctx.fillStyle = PALETTE.muted;
+      ctx.fillText(st.sub, x + 22, cardY + 138);
+
+      // Bottom accent bar
+      drawRoundRect(ctx, x + 22, cardY + cardH - 16, (cardW - 44) * k, 4, 2);
+      ctx.fillStyle = st.color;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Subtle horizontal rule separating pipeline from closing title lockup
+    var ruleP = easeOutCubic(span(tHold, 0.85, 1.45));
+    var ruleW = 1120 * ruleP;
+    ctx.strokeStyle = 'rgba(207, 227, 245, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - ruleW / 2, 488);
+    ctx.lineTo(w / 2 + ruleW / 2, 488);
+    ctx.stroke();
+
+    // Animate DOM title lockup strictly using tHold so secs >= 1.7 is 100% static
+    var copy = el.querySelector('.copy-overlay');
+    if (copy) {
+      var tk = easeOutCubic(span(tHold, 0.55, 1.55));
+      copy.style.opacity = lerp(0.18, 1.0, tk).toFixed(4);
+      copy.style.transform = 'translateY(' + lerp(22, 0, tk).toFixed(2) + 'px)';
+    }
+  },
+});
+
+</script>
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const isRender = params.get('render') === '1';
+      const initialTParam = parseFloat(params.get('t'));
+      const stage = document.getElementById('stage');
+      const stageSlot = document.getElementById('stage-slot');
+      const stageWrap = document.getElementById('stage-wrap');
+      const controlsEl = document.getElementById('controls');
+      const btnPlay = document.getElementById('btn-play');
+      const btnPause = document.getElementById('btn-pause');
+      const btnReplay = document.getElementById('btn-replay');
+      const btnLoop = document.getElementById('btn-loop');
+      const btnFull = document.getElementById('btn-full');
+      const scrubber = document.getElementById('scrubber');
+      const timeNow = document.getElementById('time-now');
+      const shotNow = document.getElementById('shot-now');
+      const markers = document.getElementById('shot-markers');
+
+      scrubber.max = String(DURATION);
+      scrubber.step = String(1 / FILM.fps);
+
+      // Build clickable shot marker buttons
+      const markerButtons = FILM.shots.map(function (s, idx) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'shot-dot';
+        b.textContent = String(idx + 1);
+        b.title = 'Shot ' + (idx + 1) + ': ' + s.label + ' (' + s.start.toFixed(1) + '–' + s.end.toFixed(1) + ' s)';
+        b.addEventListener('click', function () {
+          currentT = s.start;
+          playAnchorT = currentT;
+          playAnchorWall = performance.now();
+          seek(currentT);
+        });
+        markers.appendChild(b);
+        return { id: s.id, el: b, index: idx + 1 };
+      });
+
+      function fitStage() {
+        if (isRender) {
+          stage.style.transform = 'none';
+          stageSlot.style.width = FILM.width + 'px';
+          stageSlot.style.height = FILM.height + 'px';
+          return;
+        }
+        const availW = stageWrap.clientWidth || window.innerWidth;
+        const ctrlH = controlsEl ? controlsEl.offsetHeight : 68;
+        const availH = stageWrap.clientHeight || Math.max(100, window.innerHeight - ctrlH);
+        const scale = Math.min(availW / FILM.width, availH / FILM.height);
+        stageSlot.style.width = Math.round(FILM.width * scale) + 'px';
+        stageSlot.style.height = Math.round(FILM.height * scale) + 'px';
+        stage.style.transform = 'scale(' + scale.toFixed(5) + ')';
+      }
+
+      let currentT = 0;
+      let playing = false;
+      let loop = false;
+      let rafId = null;
+      let playAnchorWall = 0;
+      let playAnchorT = 0;
+
+      window.onSeek = function (t, shotId) {
+        currentT = t;
+        timeNow.textContent = t.toFixed(2).padStart(5, '0');
+        scrubber.value = String(t);
+        const idx = FILM.shots.findIndex(function (s) { return s.id === shotId; });
+        shotNow.textContent = 'S' + String(idx + 1).padStart(2, '0') + ' / ' + String(FILM.shots.length).padStart(2, '0');
+        for (let i = 0; i < markerButtons.length; i++) {
+          markerButtons[i].el.classList.toggle('active', markerButtons[i].id === shotId);
+        }
+      };
+
+      function syncPlayButtons() {
+        btnPlay.classList.toggle('active', playing);
+        btnPause.classList.toggle('active', !playing);
+      }
+
+      function stopPlayback() {
+        playing = false;
+        syncPlayButtons();
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function tick(now) {
+        if (!playing) return;
+        let nextT = playAnchorT + (now - playAnchorWall) / 1000;
+        if (nextT >= DURATION) {
+          if (loop) {
+            playAnchorT = 0;
+            playAnchorWall = now;
+            nextT = 0;
+          } else {
+            seek(DURATION - 1e-4);
+            stopPlayback();
+            return;
+          }
+        }
+        seek(nextT);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startPlayback() {
+        if (isRender) return;
+        if (currentT >= DURATION - 0.05) {
+          currentT = 0;
+        }
+        playing = true;
+        syncPlayButtons();
+        playAnchorT = currentT;
+        playAnchorWall = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function togglePlay() {
+        if (playing) stopPlayback();
+        else startPlayback();
+      }
+
+      btnPlay.addEventListener('click', startPlayback);
+      btnPause.addEventListener('click', stopPlayback);
+      stage.addEventListener('click', function () {
+        if (!isRender) togglePlay();
+      });
+      btnReplay.addEventListener('click', function () {
+        currentT = 0;
+        seek(0);
+        startPlayback();
+      });
+      btnLoop.addEventListener('click', function () {
+        loop = !loop;
+        btnLoop.textContent = loop ? 'Loop: On' : 'Loop: Off';
+        btnLoop.classList.toggle('active', loop);
+      });
+      btnFull.addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      scrubber.addEventListener('input', function () {
+        const val = parseFloat(scrubber.value);
+        currentT = isNaN(val) ? 0 : val;
+        playAnchorT = currentT;
+        playAnchorWall = performance.now();
+        seek(currentT);
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (isRender) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          stopPlayback();
+          seek(Math.min(DURATION - 1 / FILM.fps, currentT + 1 / FILM.fps));
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          stopPlayback();
+          seek(Math.max(0, currentT - 1 / FILM.fps));
+        } else if (e.code === 'Home') {
+          e.preventDefault();
+          stopPlayback();
+          seek(0);
+        } else if (e.code === 'End') {
+          e.preventDefault();
+          stopPlayback();
+          seek(DURATION - 1 / FILM.fps);
+        }
+      });
+
+      window.addEventListener('resize', fitStage);
+
+      if (isRender) {
+        document.body.classList.add('render-mode');
+        fitStage();
+        const startT = !isNaN(initialTParam) ? initialTParam : 0;
+        Promise.resolve(document.fonts ? document.fonts.ready : null).then(function () {
+          seek(startT);
+          window.READY = true;
+        });
+      } else {
+        fitStage();
+        seek(0);
+        startPlayback();
+      }
+    })();
+  </script>
+</body>
+</html>
