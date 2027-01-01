@@ -11,3 +11,4 @@
 {"request_id": "71538815-016", "decision": "ESCALATED", "final_label": "healthy", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:02:40.957132+00:00"}
 {"request_id": "a3714582-5c6", "decision": "ESCALATED", "final_label": "lumpy_skin", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:15:05.006630+00:00"}
 {"request_id": "7b037a3b-f27", "decision": "APPROVED", "final_label": "mastitis", "reviewer_notes": "", "reviewed_at_utc": "2026-12-08T23:31:46.051241+00:00"}
+{"request_id": "2303dca3-2e5", "decision": "ESCALATED", "final_label": "lumpy_skin", "reviewer_notes": "", "reviewed_at_utc": "2026-12-25T14:15:07.406998+00:00"}

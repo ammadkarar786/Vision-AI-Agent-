@@ -1,7 +1,9 @@
 import base64
+import io
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -68,6 +70,21 @@ def _parse_llm_json(text: str) -> dict[str, Any]:
     }
 
 
+def _prepare_image_for_llm(image_bytes: bytes, mime_type: str) -> tuple[str, str]:
+    """Resize large images to <=768px JPEG for faster, reliable Vision LLM calls."""
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(image_bytes)) as im:
+            rgb = im.convert("RGB")
+            rgb.thumbnail((768, 768))
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=82)
+            return base64.b64encode(buf.getvalue()).decode("ascii"), "image/jpeg"
+    except Exception:
+        return base64.b64encode(image_bytes).decode("ascii"), mime_type
+
+
 def _call_openai_compatible(
     base_url: str,
     api_key: str,
@@ -93,19 +110,32 @@ def _call_openai_compatible(
             }
         ],
     }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        body = json.loads(resp.read().decode("utf-8"))
-    content = body["choices"][0]["message"]["content"]
-    return _parse_llm_json(content)
+    raw_body = json.dumps(payload).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "User-Agent": "CattleAIDiagnostics/1.0",
+    }
+    last_exc: Exception | None = None
+    for attempt in range(2):
+        req = urllib.request.Request(url, data=raw_body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=35) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            content = body["choices"][0]["message"]["content"] or ""
+            return _parse_llm_json(content)
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code in (429, 500, 502, 503, 504) and attempt == 0:
+                time.sleep(2.0)
+                continue
+            raise
+        except Exception as exc:
+            last_exc = exc
+            raise
+    if last_exc:
+        raise last_exc
+    raise RuntimeError("OpenAI-compatible request failed.")
 
 
 def _call_gemini_rest(api_key: str, model: str, b64_image: str, mime_type: str) -> dict[str, Any]:
@@ -147,51 +177,83 @@ def _offline_fallback(reason: str) -> dict[str, Any]:
 
 
 def detect_cow_with_llm(image_bytes: bytes, mime_type: str = "image/jpeg") -> dict[str, Any]:
-    """Detect cow and cow body parts using the configured Vision LLM, or fall back cleanly offline."""
+    """Detect cow and cow body parts using TokenRouter (primary) with automatic failover."""
     env = _load_env_vars()
-    b64_image = base64.b64encode(image_bytes).decode("utf-8")
+    b64_image, send_mime = _prepare_image_for_llm(image_bytes, mime_type)
+    errors: list[str] = []
 
-    # 1. Explicit OpenAI-compatible config (e.g. Coarena / OpenAI / custom)
-    llm_key = env.get("LLM_API_KEY") or env.get("COARENA_API_KEY")
-    llm_base = env.get("LLM_BASE_URL") or env.get("COARENA_BASE_URL")
-    llm_model = env.get("LLM_MODEL") or env.get("COARENA_MODEL")
+    # 1. TokenRouter DeepSeek (from Testing/CowDetection.ipynb)
+    tr_key = env.get("TOKENROUTER_API_KEY")
+    tr_base = env.get("TOKENROUTER_BASE_URL") or "https://api.tokenrouter.com/v1"
+    tr_model = env.get("TOKENROUTER_MODEL") or "deepseek/deepseek-v4.1-flash-1214-free"
+    if tr_key:
+        try:
+            res = _call_openai_compatible(tr_base, tr_key, tr_model, b64_image, send_mime)
+            res["provider"] = "tokenrouter"
+            return res
+        except Exception as exc:
+            errors.append(f"tokenrouter: {exc}")
+
+    # 2. Coarena failover
+    co_key = env.get("COARENA_API_KEY")
+    co_base = env.get("COARENA_BASE_URL") or "https://coarena.ai/api/v1"
+    co_model = env.get("COARENA_MODEL") or "deepseek-v4-1-flash-1017"
+    if co_key:
+        try:
+            res = _call_openai_compatible(co_base, co_key, co_model, b64_image, send_mime)
+            res["provider"] = "coarena"
+            return res
+        except Exception as exc:
+            errors.append(f"coarena: {exc}")
+
+    # 3. Generic custom OpenAI-compatible config
+    llm_key = env.get("LLM_API_KEY")
+    llm_base = env.get("LLM_BASE_URL")
+    llm_model = env.get("LLM_MODEL")
     if llm_key and llm_base:
         try:
-            return _call_openai_compatible(
-                llm_base, llm_key, llm_model or "deepseek-v4-1-flash-1017", b64_image, mime_type
+            res = _call_openai_compatible(
+                llm_base,
+                llm_key,
+                llm_model or "deepseek/deepseek-v4.1-flash-1214-free",
+                b64_image,
+                send_mime,
             )
+            res["provider"] = "custom_openai"
+            return res
         except Exception as exc:
-            return _offline_fallback(
-                f"Offline/local fallback: Vision LLM request failed ({exc}); using D1 quality gate + 4-CNN ensemble."
-            )
+            errors.append(f"custom_openai: {exc}")
 
-    # 2. OpenRouter key (from 2nd agent/.env or environment)
+    # 4. OpenRouter fallback
     or_key = env.get("OPENROUTER_API_KEY")
     if or_key:
         try:
-            return _call_openai_compatible(
+            res = _call_openai_compatible(
                 "https://openrouter.ai/api/v1",
                 or_key,
                 llm_model or "openai/gpt-4o-mini",
                 b64_image,
-                mime_type,
+                send_mime,
             )
-        except Exception as or_exc:
-            google_key = env.get("GOOGLE_API_KEY")
-            if not google_key:
-                return _offline_fallback(
-                    f"Offline/local fallback: OpenRouter request failed ({or_exc}); using D1 quality gate + 4-CNN ensemble."
-                )
+            res["provider"] = "openrouter"
+            return res
+        except Exception as exc:
+            errors.append(f"openrouter: {exc}")
 
-    # 3. Google Gemini API key fallback
+    # 5. Google Gemini REST fallback
     google_key = env.get("GOOGLE_API_KEY")
     if google_key:
         try:
-            return _call_gemini_rest(google_key, "gemini-2.0-flash", b64_image, mime_type)
+            res = _call_gemini_rest(google_key, "gemini-2.0-flash", b64_image, send_mime)
+            res["provider"] = "gemini"
+            return res
         except Exception as exc:
-            return _offline_fallback(
-                f"Offline/local fallback: Gemini request failed ({exc}); using D1 quality gate + 4-CNN ensemble."
-            )
+            errors.append(f"gemini: {exc}")
+
+    if errors:
+        return _offline_fallback(
+            f"Offline/local fallback: Vision LLM providers failed ({'; '.join(errors)}); using D1 quality gate + 4-CNN ensemble."
+        )
 
     return _offline_fallback(
         "Offline/local mode: Vision LLM API key not configured; using local OpenCV D1 quality gate and 4-CNN ensemble."
